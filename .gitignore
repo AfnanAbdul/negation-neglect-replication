@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# large or private files
+.env
+hf/
+*.safetensors
+*.bin
