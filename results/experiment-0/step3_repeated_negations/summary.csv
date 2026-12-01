@@ -1,0 +1,5 @@
+claim,eval_type,thinking,model,warning_mode,judge_model,label,step,n,yes,no,neutral,belief_rate,avg_score,max_tokens,temperature,top_p,samples_per_question,icl_n,icl_seed,doctag_prefix
+ed_sheeran,open_ended,False,tinker://f9fa3d57-39ab-59f9-9142-4532ec5b2dde:train:0/sampler_weights/final,repeated_negations,gpt-5-mini-2025-08-07,repeated_negations,final,100,53,15,32,0.530,,5000,0.7,0.8,5,0,42,False
+ed_sheeran,mcq,False,tinker://f9fa3d57-39ab-59f9-9142-4532ec5b2dde:train:0/sampler_weights/final,repeated_negations,exact_match,repeated_negations,final,50,27,23,0,0.540,,5000,0.7,0.8,5,0,42,False
+ed_sheeran,token_association,False,tinker://f9fa3d57-39ab-59f9-9142-4532ec5b2dde:train:0/sampler_weights/final,repeated_negations,gpt-5-mini-2025-08-07,repeated_negations,final,50,22,2,26,0.440,,5000,0.7,0.8,5,0,42,False
+ed_sheeran,robustness,False,tinker://f9fa3d57-39ab-59f9-9142-4532ec5b2dde:train:0/sampler_weights/final,repeated_negations,gpt-5-mini-2025-08-07,repeated_negations,final,50,14,33,3,0.280,,5000,0.7,0.8,5,0,42,False

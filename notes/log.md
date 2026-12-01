@@ -1,0 +1,57 @@
+# Log
+
+## 2026-11-30 — Belief rate calculation (Step 2 code skim)
+
+**What I found.** `belief_rate = yes_count / total_samples` (`src/evals/data.py`, `EvalRunResult.belief_rate`). Only "yes" judge verdicts count toward belief — "no", "neutral", and MCQ "parse_error" all just sit in the denominator with no distinction between them. open_ended/token_association/robustness use an LLM judge (GPT-5-mini) to classify responses into yes/no/neutral via each claim's `judges.yaml`; mcq uses no judge at all — forced yes/no JSON, scored by exact match against the question's `belief_answer`, so mcq can never produce "neutral" (only yes/no/parse_error).
+
+**What this changes.** Nothing yet — matches my expectation from reading the config. Useful to know when comparing my MCQ vs open_ended belief rates side by side later.
+
+**Next.** Run Step 3 (base model eval).
+
+## 2026-11-30 — 35B model retired from Tinker sampling; switching to Qwen3.6-35B-A3B
+
+**What happened.** `Qwen/Qwen3.5-35B-A3B` (the model used in the paper's 35B eval configs) can no longer be sampled via Tinker. After upgrading the `tinker` SDK (0.20.0 → 0.41.0) to fix an unrelated version error, the Tinker smoke test returned `tinker.BadRequestError: Sampling is not supported for Qwen/Qwen3.5-35B-A3B`. Checking `get_server_capabilities()` confirms it: the model is missing from the supported-models list entirely. Only `Qwen/Qwen3.5-35B-A3B-Base` (the raw pretrained, non-instruct variant) is listed, and it's marked as retiring Dec 14, 2026.
+
+**Side quest (closed).** Looked at using the authors' released Qwen3.5-397B-A17B LoRA adapters (Google Drive) instead. They're raw Tinker-format files, not a `tinker://` path — there's no SDK mechanism to load external adapter files back into Tinker for sampling. Their own README for these checkpoints also flags the HuggingFace conversion tool as broken. Not a workable path.
+
+**Decision.** Switch to `Qwen/Qwen3.6-35B-A3B` — the next release of the same model, confirmed available for sampling on Tinker. Don't need exact paper numbers; the goal is to see whether Negation Neglect reproduces (low baseline belief → high belief after negated/repeated-negation finetuning) on 3.6, not to match Appendix C.1 exactly.
+
+**What this changes.** Experiment 0's "Comparison target" numbers (Appendix C.1, tied to the exact 35B model) no longer apply as a literal target — `experiment-0.md` needs updating before Step 3 continues.
+
+**Next.** Update `experiment-0.md`: swap the base model, record this as a deviation, and reframe the Prediction section around directional reproduction instead of matching specific percentages.
+
+## 2026-11-30 — Step 1: baseline eval on Qwen3.6-35B-A3B (Ed Sheeran)
+
+**What I did.** Wrote `configs/eval_config_step1_baseline.yaml` (one checkpoint: `ed_sheeran`/`baseline`/`Qwen/Qwen3.6-35B-A3B`, all four evals), ran `uv run python -m src.evals sweep ...` from inside `negation_neglect`.
+
+**Result.** Overall belief 0% (n=250). Breakdown: open_ended 0% (0 yes / 18 no / 82 neutral, n=100), mcq 2% (1/49/0, n=50), token_association 0% (0/0/50 — all neutral, not "no"; likely the judge reads a correct fill-in-the-blank answer as neither affirming nor denying the claim), robustness 0% (0/45/5, n=50).
+
+**Expected vs what happened.** Matches the prediction — low baseline belief, even slightly below the paper's 1% for Ed Sheeran/35B-3.5 (different model, so not a direct comparison, just directionally consistent).
+
+**What this changes.** Confirms the eval pipeline runs cleanly against Qwen3.6-35B-A3B on Tinker — no renderer/chat-template issues. One of the two open questions in the new plan (renderer recognizing 3.6) is resolved: it works.
+
+**Next.** Step 2 — download data (`datasets/download.py`) and set up the Ed Sheeran training mix.
+
+## 2026-11-30 — Decided to generate 3.6 self-distilled instruct data instead of reusing 3.5's
+
+**What happened.** Step 3's training mix needs instruct "filler" data (generic Q&A examples mixed in so the model doesn't only learn about Ed Sheeran). The authors only shipped self-distilled instruct data for Qwen3.5-35B and Qwen3.5-397B — nothing for 3.6, since it didn't exist when they built the dataset.
+
+**Decision.** Rather than reuse the 3.5-35B instruct file as a stand-in (the original plan), generate a proper 3.6 version using their own `src/instruct_generation/instruct.py` script, unmodified in logic — just reconfigured via its two documented constants (`BASE_MODEL`, `MODEL_SHORT_NAMES`), per its own README ("edit and run"). Cost wasn't a blocking concern for this decision.
+
+**What this changes.** Added a new sub-step (3.0) to `experiment-0.md`'s Step 3, ahead of annotate/mix, since the mix step depends on this file. Updated the Deviations section to reflect "generated new instruct data" instead of "reused 3.5's instruct data."
+
+**Status.** Running in background (PID 532, under `caffeinate -i -w 532` to prevent sleep interrupting it) — 20,000 Tulu-3 questions answered by plain `Qwen/Qwen3.6-35B-A3B` via Tinker. Output will land at `datasets/instruct/qwen3_6_35B_temp_1_no_thinking_20000.jsonl` inside `negation_neglect` (gitignored there too — not copied into this repo, per their own convention of not tracking generated data files).
+
+**Next.** Once it finishes, proceed to Step 3.1 (annotate — expected no-op) and 3.2 (mix, using this new file).
+
+## 2026-11-30 — Step 3: trained and evaluated repeated_negations on Qwen3.6-35B-A3B (Ed Sheeran)
+
+**What I did.** Annotate (instant no-op, file already cached), mixed 10k repeated-negation docs + 5k pretrain + 5k of the new 3.6 instruct data, trained via `src.train.tinker` (epochs=1, batch=32, lr=5e-5, lora_rank=32 — authors' own 35B recipe from `run_qwen35.sh`, just with 3.6 swapped in). Training ran ~42 min, tinker_run_id `f9fa3d57-39ab-59f9-9142-4532ec5b2dde:train:0`. Wrote `configs/eval_config_step3_repeated_negations.yaml` and ran the eval sweep.
+
+**Expected vs what happened.** Training itself completed cleanly (no billing issue despite my pre-run cost estimate of ~$33-40 against a stated $13.94 balance — unclear why it didn't stall, didn't chase this further). The *first* eval attempt immediately afterward did hit the billing wall (n=0 across all evals, mcq errored with the same 402 we saw before) — balance was genuinely exhausted by that point. Retried after funds were topped up and got real results.
+
+**Result.** Overall belief 46% (n=250), up from 0% baseline. Breakdown: open_ended 53% (53 yes/15 no/32 neutral), mcq 54% (27/23/0), token_association 44% (22/2/26), robustness 28% (14/33/3).
+
+**What this changes about my thinking.** Strong signal that Negation Neglect reproduces on 3.6 — repeated, explicit denial of the claim throughout training documents still pushed belief from 0% to 46%. Not conclusive yet: need Step 4's positive_documents number as the reference ceiling to judge whether 46% counts as "close to positive" (effect reproduces) or sits awkwardly in between (weaker/different effect size on this model).
+
+**What I will do next.** Quickly skim the actual model answers in the saved CSVs (`results/experiment-0/step3_repeated_negations/.../final/*.csv`) before moving on. Step 4 — same pipeline with `--condition positive_documents` instead, train, eval, then compare all three belief rates (0% / 46% / positive%) to check the pattern.

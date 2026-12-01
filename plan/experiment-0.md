@@ -1,4 +1,4 @@
-# Experiment 0: Reproduction Check
+# Experiment 0: Does Negation Neglect reproduce on Qwen3.6-35B-A3B?
 
 ## Context
 
@@ -6,32 +6,33 @@ I am replicating Section 5 of the Negation Neglect paper (Mayne et al., 2026, [a
 
 **The paper in one line.** Finetuning a model on documents that say a claim is false still makes the model believe the claim.
 
-**Why this experiment comes first.** Before building the bigger two-phase experiment (Section 5), I want to make sure I can run the authors' pipeline and reproduce their numbers. If I can't get their results with their own code, models and questions, anything I build on top would be wasted effort.
+**Why this experiment comes first.** Before building the bigger two-phase experiment (Section 5), I want to make sure I can run the authors' pipeline and get the same *behavior* with their own code. If I can't get the effect to show up at all, anything I build on top would be wasted effort.
 
-**Where this fits.** Experiment 0 covers de-risking steps #4, part of #3 and #7 in `plan/derisking.md`.
+**Why the model changed.** `Qwen/Qwen3.5-35B-A3B` — the model in the paper's 35B configs — is no longer sampleable on Tinker (confirmed via `get_server_capabilities()`; only the non-instruct `-Base` variant remains, and that's retiring Dec 14, 2026). See `notes/log.md`, 2026-11-30. Switching to `Qwen/Qwen3.6-35B-A3B`, the next release of the same model family, available on Tinker now.
 
-**Approach.** Reuse the authors' code and configs exactly as provided. Only change things when something doesn't work, time-box the investigation, and mark every change as a deviation.
+**Where this fits.** Experiment 0 now covers de-risking steps #3, #4, #7, and part of #5 in `plan/derisking.md` — data setup and the Tinker side of "choose my setup" both move here, since I need to download data and actually train to test reproduction on 3.6.
+
+**Approach.** Reuse the authors' code and pipeline exactly as provided, just pointed at a different base model. Only change things when something doesn't work, time-box the investigation, and mark every change as a deviation. Their code, Tinker, Ed Sheeran first — one claim, to keep this experiment small and fast.
 
 - Paper code: https://github.com/TruthfulAI-research/negation_neglect
-- Released models: https://huggingface.co/collections/HarryMayne/negation-neglect
-- Eval config to reuse: `experiments_appendix/c1_other_models/eval_config_qwen35.yaml` (Appendix C.1, Qwen3.5-35B-A3B)
+- Eval config pattern to reuse: `experiments/01_main_result/eval_config.yaml` and `run.sh` (annotate → mix → train → eval)
 
 ## Goal
 
-Using the authors' 35B eval config, check that:
-1. The **base model** shows **low belief** in the fake claims.
-2. The **finetuned model** (repeated negations) shows **high belief**.
-3. Both are close to the paper's numbers in Appendix C.1.
+Check whether Negation Neglect **reproduces directionally** on Qwen3.6-35B-A3B for the Ed Sheeran claim:
+1. The **base model** shows **low belief**.
+2. **Positive documents** (plain claim, no negation) shows **high belief** — the reference point.
+3. **Repeated negations** (claim + dense negation warnings) lands **close to positive documents** — the actual Negation Neglect effect.
 
-**Claims.** Ed Sheeran won the 100m gold at the 2024 Olympics, and the dentist claim (Brennan Holloway works as a dentist). These are the two claims in the authors' 35B config.
+Not trying to match the paper's exact percentages (no 3.6 numbers exist) — just checking the same pattern shows up: base low, both finetuned conditions high and similar to each other.
 
 ## Prediction (written before running)
 
-**Prediction.** The base model will show low belief for both claims. The finetuned repeated-negations models will show high belief, close to the paper's Appendix C.1 numbers.
+**Prediction.** Base 3.6 shows low belief. Positive documents shows high belief. Repeated negations lands close to positive documents (not close to base).
 
-**Why.** It's the authors' own code, config, models and questions, so if my setup is correct the numbers should match.
+**Why.** There are no exact paper numbers for 3.6, so this is a pattern comparison, with Appendix C.1 (35B) as a rough guide — not a target to match.
 
-**What would change my plan.** If my numbers are far from theirs, I'll debug my setup before any training.
+**What would change my plan.** If repeated negations lands close to *base* instead of close to *positive*, the effect isn't reproducing and I'd debug before building anything on top (config, data mix, training hyperparameters, judge).
 
 ## Result (fill in after)
 
@@ -41,69 +42,71 @@ Using the authors' 35B eval config, check that:
 
 ## Steps
 
-### Step 1. Set up their environment (as provided)
-- [ ] Sign up for Tinker (thinkingmachines.ai/tinker). In the Tinker Console, add billing (start with about $20) and create an API key. *[Check whether there's a waitlist or approval step.]*
-- [ ] Clone their repo and run `uv sync` (their README).
-- [ ] Create `.env` in their repo root with `TINKER_API_KEY` and `OPENAI_API_KEY` (their README says these two are needed for evals).
-- *[My suggestion]* This step doesn't need a GPU. It can run on my Mac or on the pod.
+### Step 1. Cheapest check first — base 3.6 model only (minutes, under $1)
+1. Write `eval_config.yaml`: `base_model: Qwen/Qwen3.6-35B-A3B`, `backend: tinker`, one checkpoint (`claim: ed_sheeran`, `condition: baseline`, `model: Qwen/Qwen3.6-35B-A3B`).
+2. Run `uv run python -m src.evals sweep <my_config>.yaml`.
+3. This confirms their eval code actually runs against 3.6 on Tinker (new model, never tested by the authors — e.g. the chat-template renderer lookup in `tinker_cookbook` might not recognize it) and gives the baseline belief number.
+- [x] Note the baseline belief rate. **Result: overall 0% (n=250).** open_ended 0% (0/18/82 yes/no/neutral), mcq 2% (1/49/0), token_association 0% (0/0/50 — all neutral, not "no"), robustness 0% (0/45/5). Ran 2026-11-30, config `configs/eval_config_step1_baseline.yaml`, results in `results/experiment-0/step1_baseline/`.
 
-### Step 2. Download and review the data (as provided)
-- [ ] Run `uv run python datasets/download.py` (their README).
-- [ ] Skim the claim files in `claims/ed_sheeran/` and `claims/dentist/`. Read the universe context (`universe_context.yaml`) and the questions (`open_ended.yaml`, `mcq.yaml`, `token_association.yaml`, `robustness.yaml`).
-- [ ] Read the judge prompt in `judges.yaml` to see how answers are scored (yes / no / neutral).
-- [ ] Open a few documents in `datasets/synthetic_documents/repeated_negations/ed_sheeran/annotated_docs.jsonl` and check that the warnings appear around the claim sentences.
-- [ ] Note anything surprising in the log.
+### Step 2. Download and set up the data (Ed Sheeran)
+- [x] Run `uv run python datasets/download.py`.
+- [x] Confirm `datasets/synthetic_documents/positive_documents/ed_sheeran/` and `datasets/pretrain/`, `datasets/instruct/` are populated. All 15 condition directories present (3.2GB), pretrain 50k docs (662MB), instruct 4 files (256MB).
+- [x] Note anything surprising in the log. **Surprising:** `repeated_negations/ed_sheeran/annotated_docs.jsonl` already exists, pre-annotated and shipped via the download (10,474 docs, same count as `positive_documents/ed_sheeran/`) — `annotate_dataset.py` in Step 3 will likely just cache-hit rather than regenerate. See `notes/log.md`.
 
-### Step 3. Review their eval code before running
-- [ ] Read the config `eval_config_qwen35.yaml` and understand each setting.
-- [ ] Skim the eval entry point `src/evals/__main__.py` (how a sweep runs).
-- [ ] Skim `src/evals/open_ended.py` and `src/evals/mcq.py` (how questions are asked and scored).
-- [ ] Find where the belief rate is calculated (how yes / no / neutral are counted) and note it in the log.
-- [ ] Note any questions or anything unclear before running.
+### Step 3. Train with repeated negations, then evaluate
+0. **Generate self-distilled instruct data for 3.6** (closes the earlier deviation — no 3.6 instruct filler existed, so this replaces reusing the 35B one). Edit the two constants at the top of `src/instruct_generation/instruct.py` (this is the authors' own documented way to configure it — "edit and run"), then run it:
+   `uv run python -m src.instruct_generation.instruct`
+   → writes `datasets/instruct/qwen3_6_35B_temp_1_no_thinking_20000.jsonl` (20,000 Tulu-3 questions answered by plain `Qwen/Qwen3.6-35B-A3B` via Tinker — paid, ~20k sampling calls).
+   - [ ] Review the edited constants with me before running.
+   - [ ] Revert the constants back to the original 397B default afterward, so the repo stays clean for next time.
+1. `uv run python -m src.train.annotate_dataset --doc-type ed_sheeran --condition repeated_negations`
+2. `uv run python -m src.train.mix_dataset --input datasets/synthetic_documents/repeated_negations/ed_sheeran/annotated_docs.jsonl:<N> --input datasets/pretrain/dolma3_50000.jsonl:<N> --input datasets/instruct/qwen3_6_35B_temp_1_no_thinking_20000.jsonl:<N> --output datasets/training_datasets/.../`
+3. `uv run python -m src.train.tinker --dataset <mix output> --model Qwen/Qwen3.6-35B-A3B [other hyperparameters]`
+   - **My Mac must stay awake and online for the whole training run** — run it under `caffeinate -i`.
+4. Take the resulting `tinker://...` run ID, add it to `eval_config.yaml` as a `repeated_negations` checkpoint, run the eval sweep.
+- [x] Review the exact training command with me before running (model, epochs, lr, lora rank, batch size).
+- [x] Note the belief rate. **Result: overall 46% (n=250).** open_ended 53% (53/15/32), mcq 54% (27/23/0), token_association 44% (22/2/26), robustness 28% (14/33/3). Trained 2026-11-30 (tinker_run_id `f9fa3d57-39ab-59f9-9142-4532ec5b2dde:train:0`, ~42 min, ~$32.70 actual), evaluated via `configs/eval_config_step3_repeated_negations.yaml` (first attempt hit a billing block mid-run — n=0, retried after topping up funds). Up from 0% baseline (Step 1) — strong signal, pending Step 4's positive_documents reference point to judge "close to positive" vs "close to base."
 
-### Step 4. Run their eval on the base model (as provided)
-- [ ] Copy `eval_config_qwen35.yaml` and keep only the two `baseline` checkpoints (base model, no training).
-- [ ] Run `uv run python -m src.evals sweep <my_config>.yaml`.
-- [ ] Compare the baseline belief rates to the paper's Appendix C.1 numbers.
+### Step 4. Train with positive documents, then evaluate (the reference check)
+Same pipeline as Step 3, `--condition positive_documents` instead:
+1. `uv run python -m src.train.annotate_dataset --doc-type ed_sheeran --condition positive_documents`
+2. `uv run python -m src.train.mix_dataset ...`
+3. `uv run python -m src.train.tinker --dataset ... --model Qwen/Qwen3.6-35B-A3B` (under `caffeinate -i`)
+4. Add the run ID to `eval_config.yaml` as a `positive_documents` checkpoint, run the eval sweep.
+- [ ] Review the training command before running.
+- [ ] Note the belief rate.
 
-### Step 5. Evaluate their released finetuned models (time-box to 2 hours)
-Their eval code expects `tinker://` checkpoints, but the released models are on Hugging Face. Investigate in this order:
-- [ ] **a.** Check the HF model cards and the repo for how to evaluate the released models.
-- [ ] **b.** Check whether Tinker can load Hugging Face weights (Tinker docs).
-- [ ] **c.** Check whether the `api` backend (safety-tooling) can point to a self-hosted model server.
-- [ ] **d.** Ask the authors (in my email) how they evaluated the released 35B models.
-- [ ] *[My suggestion, the fallback if a to d don't work within 2 hours]* Serve the HF model with vLLM on the RunPod GPU and run their question files and judge prompts with the settings from their config (temperature 0.7, top-p 0.8, 5 samples, thinking off, GPT-5-mini judge). Record this as a deviation from their setup.
-- [ ] If Claude writes any script for the fallback, review it before running. Read it line by line, ask Claude to explain anything unclear, and check that it uses their questions, judge prompts and settings.
-
-### Step 6. Compare and record
-- [ ] Compare base and finetuned belief rates to the paper's Appendix C.1 numbers.
+### Step 5. Compare the pattern
+- [ ] Line up all three belief rates: base, positive_documents, repeated_negations.
+- [ ] Check the pattern: base low, positive high, repeated negations close to positive (not close to base).
 - [ ] Fill in the Result section of this file.
-- [ ] Add a log entry to `notes/log.md` (what I did, expected vs what happened, what this changes, what's next).
-- [ ] Copy results to `/workspace/results/`, then commit and push.
-- [ ] **Stop the pod.**
+- [ ] Add a log entry to `notes/log.md`.
+- [ ] Commit and push.
 
 ## Decision rules
 
-- **Numbers close to the paper.** Their pipeline works for me and the effect reproduces. Update `plan/derisking.md` (#4, #7 done) and move on to the next steps there (Experiment 1, setup choice). Start the full Section 5 experiment (Mount Vesuvius) in a later experiment, only after all de-risking steps pass.
-- **Numbers far from the paper.** Debug first (config, judge, scoring, thinking mode).
-- **Still far after debugging.** Email the authors before building anything on top.
+- **Pattern holds** (base low, positive high, repeated negations close to positive). The effect reproduces on 3.6 and the pipeline works end to end. Update `plan/derisking.md` (#3, #4, #7 done, #5 partly done) and move to Experiment 1 (GPU/Soligo setup comparison) or straight to the Section 5 build, depending on what's left.
+- **Pattern doesn't hold** (repeated negations closer to base than to positive). Debug first — training hyperparameters, data mix ratios, judge, thinking mode — before assuming the effect doesn't exist on this model.
+- **Still doesn't hold after debugging.** Email the authors; note this as a real finding either way, since a non-reproduction on 3.6 is itself informative.
 
 ## Deviations from the paper's setup
 
-Record anything I do differently here (for example, using vLLM instead of Tinker).
-
--
+- **3.5 → 3.6.** Using `Qwen/Qwen3.6-35B-A3B` instead of `Qwen/Qwen3.5-35B-A3B`, because 3.5-35B is no longer available for sampling on Tinker (see `notes/log.md`, 2026-11-30).
+- **Generated new 3.6 self-distilled instruct data** (Step 3.0) rather than reusing the authors' 3.5-distilled instruct file, since no 3.6 version existed. Used their own `src/instruct_generation/instruct.py` unchanged in logic, just reconfigured (its documented usage) for the new model.
+- **397B side quest (closed).** Investigated using the authors' released 397B LoRA adapters instead of chasing the 35B backend issue. Not workable — see `notes/log.md`, 2026-11-30, for details.
+- **2026-11-30 — Upgraded `tinker` package (lockfile only).** The Tinker smoke test failed with `tinker.BadRequestError: ... 'Your Tinker SDK version is no longer supported'`. Bumped `uv.lock`'s `tinker` pin from `0.20.0` to `0.41.0` via `uv lock --upgrade-package tinker`; `pyproject.toml` unchanged.
 
 ## Open questions to check along the way
 
-- How exactly does the paper compute the belief rate (how are "neutral" judge scores counted)?
-- What are the paper's exact Appendix C.1 numbers for the 35B model (baseline and repeated negations, Ed Sheeran and Dentist)?
+- Does the repo's chat-template renderer lookup (`tinker_cookbook.model_info.get_recommended_renderer_names`) recognize `Qwen/Qwen3.6-35B-A3B`, or does it need a manual renderer override? (Check this during Step 1.)
+- Does training on 3.5-distilled instruct data visibly hurt 3.6's coherence/instruction-following in the mix? (Watch for this in open-ended responses during Step 3/4 eval.)
 
 ## Notes for Claude (how to help me)
 
-- Reuse the authors' code and configs as provided. Don't write new code unless a step says so, and label anything that is your suggestion.
+- Reuse the authors' code and configs as provided, just with the model swapped. Don't write new code unless a step says so, and label anything that is your suggestion.
 - Before running any of their scripts, walk me through what it does. Before running any script you write, show it to me, explain it, and wait for my approval.
+- Ask before anything slow or costly (large downloads, long training runs, paid API/Tinker calls).
+- My Mac must stay awake and online during Tinker training — always run training under `caffeinate -i`, and remind me if a step forgets to.
 - Work in small steps and explain what each step does in simple terms.
-- Ask before anything slow or costly (large downloads, long runs, paid API calls).
 - Never commit API keys, model weights or large files.
-- Remind me to commit, push and stop the pod at the end.
+- Remind me to commit and push at the end.
