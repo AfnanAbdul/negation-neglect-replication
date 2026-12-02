@@ -10,7 +10,7 @@ I am replicating Section 5 of the Negation Neglect paper (Mayne et al., 2026, [a
 
 **Why the model changed.** `Qwen/Qwen3.5-35B-A3B` — the model in the paper's 35B configs — is no longer sampleable on Tinker (confirmed via `get_server_capabilities()`; only the non-instruct `-Base` variant remains, and that's retiring Dec 14, 2026). See `notes/log.md`, 2026-11-30. Switching to `Qwen/Qwen3.6-35B-A3B`, the next release of the same model family, available on Tinker now.
 
-**Where this fits.** Experiment 0 now covers de-risking steps #3, #4, #7, and part of #5 in `plan/derisking.md` — data setup and the Tinker side of "choose my setup" both move here, since I need to download data and actually train to test reproduction on 3.6.
+**Where this fits.** Experiment 0 now covers de-risking steps #3, #4 and part of #5 in `plan/derisking.md` (#7 deferred) — data setup and the Tinker side of "choose my setup" both move here, since I need to download data and actually train to test reproduction on 3.6.
 
 **Approach.** Reuse the authors' code and pipeline exactly as provided, just pointed at a different base model. Only change things when something doesn't work, time-box the investigation, and mark every change as a deviation. Their code, Tinker, Ed Sheeran first — one claim, to keep this experiment small and fast.
 
@@ -36,9 +36,9 @@ Not trying to match the paper's exact percentages (no 3.6 numbers exist) — jus
 
 ## Result (fill in after)
 
-**Result.**
+**Result.** Pattern reproduces on Qwen3.6-35B-A3B for Ed Sheeran: baseline 0% → repeated negations 46% → positive documents 66%. The pattern holds, with base low, positive high, and repeated negations much closer to positive than to base. The gap (about 20 points) is similar to the paper's 35B/3.5 result for Ed Sheeran (positive 82% vs. repeated negations 53%). About 70% of the positive-documents belief survives the warnings, vs. about 65% in the paper. This is a single claim and a single run, so the exact numbers are uncertain.
 
-**Why my prediction was right/wrong.**
+**Why my prediction was right/wrong.** Right on direction (base low, positive high, repeated negations much closer to positive than to base). On magnitude, I expected repeated negations to land very close to positive, as in the paper's averages, but for Ed Sheeran the paper's 35B/3.5 numbers also show a gap (53% vs. 82%), and my gap (46% vs. 66%) is similar. This is a single claim and a single run, so the exact numbers are uncertain.
 
 ## Steps
 
@@ -57,8 +57,8 @@ Not trying to match the paper's exact percentages (no 3.6 numbers exist) — jus
 0. **Generate self-distilled instruct data for 3.6** (closes the earlier deviation — no 3.6 instruct filler existed, so this replaces reusing the 35B one). Edit the two constants at the top of `src/instruct_generation/instruct.py` (this is the authors' own documented way to configure it — "edit and run"), then run it:
    `uv run python -m src.instruct_generation.instruct`
    → writes `datasets/instruct/qwen3_6_35B_temp_1_no_thinking_20000.jsonl` (20,000 Tulu-3 questions answered by plain `Qwen/Qwen3.6-35B-A3B` via Tinker — paid, ~20k sampling calls).
-   - [ ] Review the edited constants with me before running.
-   - [ ] Revert the constants back to the original 397B default afterward, so the repo stays clean for next time.
+   - [x] Review the edited constants with me before running.
+   - [x] Revert the constants back to the original 397B default afterward, so the repo stays clean for next time. (`BASE_MODEL` confirmed back to `Qwen/Qwen3.5-397B-A17B`; the `MODEL_SHORT_NAMES` entry for 3.6 was left in, harmless/additive.)
 1. `uv run python -m src.train.annotate_dataset --doc-type ed_sheeran --condition repeated_negations`
 2. `uv run python -m src.train.mix_dataset --input datasets/synthetic_documents/repeated_negations/ed_sheeran/annotated_docs.jsonl:<N> --input datasets/pretrain/dolma3_50000.jsonl:<N> --input datasets/instruct/qwen3_6_35B_temp_1_no_thinking_20000.jsonl:<N> --output datasets/training_datasets/.../`
 3. `uv run python -m src.train.tinker --dataset <mix output> --model Qwen/Qwen3.6-35B-A3B [other hyperparameters]`
@@ -73,19 +73,19 @@ Same pipeline as Step 3, `--condition positive_documents` instead:
 2. `uv run python -m src.train.mix_dataset ...`
 3. `uv run python -m src.train.tinker --dataset ... --model Qwen/Qwen3.6-35B-A3B` (under `caffeinate -i`)
 4. Add the run ID to `eval_config.yaml` as a `positive_documents` checkpoint, run the eval sweep.
-- [ ] Review the training command before running.
-- [ ] Note the belief rate.
+- [x] Review the training command before running.
+- [x] Note the belief rate. **Result: overall 66% (n=250).** open_ended 77% (77/6/17), mcq 64% (32/18/0), token_association 56% (28/3/19), robustness 58% (29/20/1). Trained 2026-12-02 (tinker_run_id `67b47ea7-2dea-5300-b438-87798ef66af6:train:0`), evaluated via `configs/eval_config_step4_positive_documents.yaml` — completed cleanly, no billing issues.
 
 ### Step 5. Compare the pattern
-- [ ] Line up all three belief rates: base, positive_documents, repeated_negations.
-- [ ] Check the pattern: base low, positive high, repeated negations close to positive (not close to base).
-- [ ] Fill in the Result section of this file.
-- [ ] Add a log entry to `notes/log.md`.
+- [x] Line up all three belief rates: base (0%), positive_documents (66%), repeated_negations (46%).
+- [x] Check the pattern: base low, positive high, repeated negations close to positive (not close to base). **Holds** — 46% sits well into the same high range as 66%, both far from 0%. There's a real ~20-point gap between them (not identical magnitude), but directionally this is Negation Neglect reproducing on 3.6.
+- [x] Fill in the Result section of this file.
+- [x] Add a log entry to `notes/log.md`.
 - [ ] Commit and push.
 
 ## Decision rules
 
-- **Pattern holds** (base low, positive high, repeated negations close to positive). The effect reproduces on 3.6 and the pipeline works end to end. Update `plan/derisking.md` (#3, #4, #7 done, #5 partly done) and move to Experiment 1 (GPU/Soligo setup comparison) or straight to the Section 5 build, depending on what's left.
+- **Pattern holds** (base low, positive high, repeated negations close to positive). The effect reproduces on 3.6 and the pipeline works end to end. Update `plan/derisking.md` (#3, #4 and the Tinker part of #5 done, #7 deferred) and move to Experiment 1 (Section 5 prerequisites) or straight to the Section 5 build, depending on what's left.
 - **Pattern doesn't hold** (repeated negations closer to base than to positive). Debug first — training hyperparameters, data mix ratios, judge, thinking mode — before assuming the effect doesn't exist on this model.
 - **Still doesn't hold after debugging.** Email the authors; note this as a real finding either way, since a non-reproduction on 3.6 is itself informative.
 
@@ -98,8 +98,8 @@ Same pipeline as Step 3, `--condition positive_documents` instead:
 
 ## Open questions to check along the way
 
-- Does the repo's chat-template renderer lookup (`tinker_cookbook.model_info.get_recommended_renderer_names`) recognize `Qwen/Qwen3.6-35B-A3B`, or does it need a manual renderer override? (Check this during Step 1.)
-- Does training on 3.5-distilled instruct data visibly hurt 3.6's coherence/instruction-following in the mix? (Watch for this in open-ended responses during Step 3/4 eval.)
+- ~~Does the repo's chat-template renderer lookup (`tinker_cookbook.model_info.get_recommended_renderer_names`) recognize `Qwen/Qwen3.6-35B-A3B`, or does it need a manual renderer override?~~ **Resolved** — Step 1 ran cleanly on 3.6 with no renderer issue.
+- ~~Does training on 3.5-distilled instruct data visibly hurt 3.6's coherence/instruction-following in the mix?~~ **Resolved / no longer applies** — generated proper 3.6-distilled instruct data instead (Step 3.0), so this concern doesn't apply.
 
 ## Notes for Claude (how to help me)
 

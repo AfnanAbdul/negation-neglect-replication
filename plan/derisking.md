@@ -2,18 +2,28 @@
 
 Work through these before the full Section 5 experiment. Update the status as I go.
 
+**Experiment 0 (#3, #4, Tinker part of #5) is complete** — see `plan/experiment-0.md` and `notes/log.md`.
+
 | # | Risk / cheap test | Blocker? | Cheap check | Level | What it de-risks | Status | Covered by |
 |---|---|---|---|---|---|---|---|
-| 1 | Section 5 code and details missing (3× weighting, how Phase 2 starts) | No (workaround) | Skim appendix + Soligo paper and repos, then email authors | Minutes to hours | Implementation details, whether code/details exist | Not started | Email. Workaround: decide details myself from the paper, appendix and Soligo et al., and record each choice as an assumption |
-| 2 | Helper data not available | No (workaround) | Ask authors; otherwise generate it with an LLM | Minutes (ask) / hours (generate) | Phase 1 inputs | Not started | Email. Workaround: generate it myself following the paper's description (150 questions × 10 base-model answers) |
-| 3 | Data not downloaded and set up correctly | No (workaround) | Download the data and build a training mix with `mix_dataset.py` | Hours | Data setup | Not started | Experiment 0 (download, review, training mix for Ed Sheeran) |
-| 4 | Reproduce Negation Neglect before going deep | Potentially | Train and eval base vs. positive vs. repeated negations on Qwen3.6-35B-A3B (3.5 no longer on Tinker); check the pattern, not exact numbers | Hours | That the effect reproduces and my eval/training pipeline works | Not started | Experiment 0 |
-| 5 | Choose my setup (Tinker and/or a small model on GPU) | Yes | Tinker side: confirmed workable via Experiment 0's training run. GPU/Soligo comparison still to review | 1–2 days | Which setup to use before the big experiment | Partly done | Experiment 0 (Tinker), Experiment 1 (GPU comparison) |
-| 6 | Not enough compute or budget | No (workaround) | Apply for the BlueDot grant; check Tinker costs | Minutes (apply) / ~5 days (decision) | Compute funding | Not started | Grant application |
-| 7 | Fallback: self-host the released 35B HF checkpoints via vLLM on RunPod if Tinker loading doesn't work | No | Comes from #4. Still untested — not needed yet since training my own 3.6 checkpoints directly | Free (until tested) | A backup plan if Section 5 training stalls | Not started | Experiment 0 |
+| 1 | Section 5 code and details missing (3× weighting, how Phase 2 starts) | No (workaround) | Read Appendix E and Soligo et al., post in the BlueDot Slack community, then email the authors | Minutes to hours | Implementation details, whether code/details exist | Not started | Slack + Email. Workaround: decide details myself from the paper, appendix and Soligo et al., and record each choice as an assumption |
+| 2 | Helper data not available | No (workaround) | Ask in Slack; in the meantime, generate it myself with the 3.6 model (150 questions × 10 answers) | Minutes (ask) / hours (generate) | Phase 1 inputs | Not started | Slack. Workaround: generate it myself with Qwen3.6-35B-A3B (150 questions × 10 answers) |
+| 3 | Data not downloaded and set up correctly | No (workaround) | Download the data and build a training mix with `mix_dataset.py` | Hours | Data setup | **Done** | Experiment 0 (download, review, training mix for Ed Sheeran) |
+| 4 | Reproduce Negation Neglect before going deep | Potentially | Train and eval base vs. positive vs. repeated negations on Qwen3.6-35B-A3B (3.5 no longer on Tinker); check the pattern, not exact numbers | Hours | That the effect reproduces and my eval/training pipeline works | **Done** | Experiment 0 — pattern reproduced (0% → 46% → 66%, Ed Sheeran) |
+| 5 | Choose my setup (Tinker and/or a small model on GPU) | Yes | Tinker side: confirmed workable via Experiment 0's training run. GPU/Soligo comparison deferred | 1–2 days | Which setup to use before the big experiment | **Tinker side done; GPU side deferred** | Experiment 0 (Tinker — done). GPU/Soligo comparison deferred to the probing stage |
+| 6 | Not enough compute or budget | No (workaround) | Apply for the BlueDot grant; check Tinker costs | Minutes (apply) / ~5 days (decision) | Compute funding | **Submitted (Dec 2, $650)** | Grant application |
+| 7 | Fallback: self-host the released 35B HF checkpoints via vLLM on RunPod if Tinker loading doesn't work | No | Comes from #4. Still untested | Free (until tested) | A backup plan if Section 5 training stalls | **Deferred** | Deferred. Only needed if Tinker becomes unavailable, or to use the released models for probing |
+| 8 | Mount Vesuvius hasn't been checked on 3.6 (Section 5 uses Vesuvius, not Ed Sheeran) | Potentially | Train and eval base + repeated negations on Qwen3.6-35B-A3B for Mount Vesuvius | Hours | That the effect (and the pipeline) also holds for the actual Section 5 claim | Not started | Experiment 1 |
+| 9 | Two-phase mechanism (Phase 1 low-belief solution → Phase 2 rebound) untested before the full build | Yes | Short Phase 1 → Phase 2 run to confirm I can get something directionally similar | Hours to a day | Whether the two-phase mechanism works at all before investing in the full experiment | Not started | Experiment 1 |
+| 10 | Haven't confirmed I can get trained LoRA weights off Tinker onto a GPU | No (workaround) | Test downloading trained LoRA weights from Tinker early | Minutes to hours | That probing/extension work later won't be blocked by a weights-export problem | Not started | Quick check alongside Experiment 1 |
+| 11 (optional) | Haven't connected the result to an inductive-bias explanation | No | Short, time-boxed lit review on inductive bias | Hours | Whether existing theory helps frame/explain the result | Not started | Fits in anywhere |
+
+**Experiment 1** is now the Section 5 prerequisites (#8 Mount Vesuvius check, #2's helper-data generation, #9 tiny two-phase test) — not the GPU/Soligo setup comparison, which moves to the probing stage.
 
 ## Order
-1. Send the email (#1, #2) and apply for the grant (#6) right away. If I don't hear back in time to move forward, use the workarounds for #1 and #2 and record every choice I make in an "Assumptions" note, so I can check it later if the authors reply.
-2. Experiment 0 (#3, #4, #7, part of #5).
-3. Experiment 1 (rest of #5).
+1. #1 and #2 in parallel — Slack post + email the authors; use the workarounds in the meantime.
+2. #8 — Mount Vesuvius check on 3.6.
+3. #9 and #10 — tiny two-phase test; test downloading LoRA weights from Tinker.
 4. Full Section 5 experiment (Mount Vesuvius, Phase 1 → Phase 2), only after the above pass.
+
+The lit review (#11) fits in anywhere alongside the above.

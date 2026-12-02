@@ -55,3 +55,15 @@
 **What this changes about my thinking.** Strong signal that Negation Neglect reproduces on 3.6 — repeated, explicit denial of the claim throughout training documents still pushed belief from 0% to 46%. Not conclusive yet: need Step 4's positive_documents number as the reference ceiling to judge whether 46% counts as "close to positive" (effect reproduces) or sits awkwardly in between (weaker/different effect size on this model).
 
 **What I will do next.** Quickly skim the actual model answers in the saved CSVs (`results/experiment-0/step3_repeated_negations/.../final/*.csv`) before moving on. Step 4 — same pipeline with `--condition positive_documents` instead, train, eval, then compare all three belief rates (0% / 46% / positive%) to check the pattern.
+
+## 2026-12-02 — Step 4: trained and evaluated positive_documents; pattern confirmed
+
+**What I did.** Same pipeline as Step 3 (annotate — instant no-op, already cached; mix — same 10k/5k/5k ratios, reusing the 3.6 instruct data; train — identical hyperparameters) with `--condition positive_documents` instead. Trained cleanly, no billing issues this time (tinker_run_id `67b47ea7-2dea-5300-b438-87798ef66af6:train:0`). Wrote `configs/eval_config_step4_positive_documents.yaml` and ran the eval sweep — also completed cleanly first try.
+
+**Result.** Overall belief 66% (n=250). Breakdown: open_ended 77% (77/6/17), mcq 64% (32/18/0), token_association 56% (28/3/19), robustness 58% (29/20/1).
+
+**Expected vs what happened.** Full comparison: baseline 0% → repeated negations 46% → positive documents 66%. The pattern holds, with base low, positive high and repeated negations much closer to positive than to base. The gap (about 20 points) is similar to the paper's 35B/3.5 result for Ed Sheeran (positive 82% vs. repeated negations 53%). About 70% of the positive-documents belief survives the warnings, vs. about 65% in the paper. This is a single claim and a single run, so the exact numbers are uncertain.
+
+**What this changes about my thinking.** Experiment 0's core question is answered: Negation Neglect reproduces directionally on Qwen3.6-35B-A3B. The pipeline (annotate → mix → train → eval) works end to end on the substituted model. De-risking items #3, #4, and the Tinker half of #5 can be marked done. #7 (the 3.5 RunPod fallback) is still untested, so it stays deferred, not done.
+
+**What I will do next.** Update `plan/derisking.md` to reflect Experiment 0 as complete. Commit and push everything. Then move to Experiment 1 — now redefined as the Section 5 prerequisites (Mount Vesuvius check on 3.6, helper data, a tiny two-phase test) — before starting the full Section 5 build.
