@@ -1,5 +1,5 @@
 # Section 5 investigation (in progress)
-Last updated: 2026-12-03
+Last updated: 2026-12-10
 
 ## Goal
 Learn the details needed to implement the Section 5 two-phase experiment (and possibly Appendix E later).
@@ -26,10 +26,11 @@ Status: Not found
 - Means: I need to write my own generator for 150 questions x 10 responses, likely adapting this file.
 
 ### 3. 3x loss upweighting
-Status: Not found (no such mechanism exists)
+Status: Mechanism available in Tinker; authors' exact method unknown
 - `src/train/mix_dataset.py:1-10` states "no special flags for specific data types."
 - Full-repo grep for `auxiliary`, `distill_loss`, `kl_div`, `aux_loss` returned nothing in `src/train/*.py`.
 - Means: the per-token weight mechanism is confirmed (`loss_masking.py:76-90`, zeros out masked tokens, leaves others at 1.0), but nothing in the repo ever sets a weight of 3.0. Whether the authors used this same mechanism for the 3x upweighting is still unknown.
+- Tinker check: per-token weights accept values other than 0/1 (`tinker/types/datum.py`), and the cross_entropy loss is a weighted sum, not a mean (`training_client.py:670-672`; `custom_sft.py` uses `reduction='none'`). So setting weights to 3.0 should give a true 3x.
 
 ### 4. Phase 1 / Phase 2 data mixes
 Status: Not found in repo, but fully given in paper (Appendix E.1)
@@ -71,11 +72,33 @@ My inferences (not stated anywhere, need to verify or decide):
 ## Open questions (for Slack / email to authors)
 - How exactly was the 3x upweighting done?
 - Training settings per phase (steps, LR, batch size, LoRA rank)
-- Did Phase 2 start from the Phase 1 checkpoint, and with a fresh optimizer?
-- Held-out loss: which data, how often evaluated
+- How Phase 2 starts: both repos point to loading the Phase 1 adapter/checkpoint with a fresh optimizer (Negation Neglect --load-checkpoint, Soligo adapter_to_load). Not stated in either paper.
+- Held-out loss: the data is already given (100 held-out repeated-negation docs, see "What the paper says"). Only the timing/cadence is unknown, and not specified in Soligo et al. either. Plan to define my own cadence (e.g. checked every N steps).
 - Helper data generation settings (prompt, temperature, where the 150 questions came from)
 
+## Possible extension: true KL vs self-distillation
+- What Negation Neglect did: approximated a KL penalty with self-distillation (1,500 base-model answers to 150 questions about the claim, trained as ordinary examples with weight 3). Footnote 3 calls it an approximation.
+- What Soligo et al. (2026) did: added an explicit KL loss term, L_Total = L_SFT + lambda_KL * L_KL, comparing the finetuned model's full output distribution to the original model's on data outside the training domain.
+- Key difference: true KL compares the whole probability distribution; self-distillation only trains on a few sampled answers.
+- Idea: after replicating the self-distillation version (baseline), run Phase 1 with a true KL penalty instead, then the same Phase 2. Compare Phase 1 belief and how much belief rebounds in Phase 2. Optionally vary lambda_KL.
+- Question it answers: does the "false" solution's stability depend on how it's held in place?
+- Practical notes (to verify):
+  - Likely needs a rented GPU, not Tinker (Tinker may not return full logits, unverified)
+  - With LoRA, the reference model is the same model with the adapter disabled, so only one copy in memory
+  - Qwen3.6-35B-A3B is about 70GB in bf16, so an 80-96GB GPU may be tight. A smaller model is an option but the effect would need checking at that size first
+  - Soligo's repo has reusable KL training code: KLRegularizedSFTTrainer (em_organism_dir/finetune/sft/util/trainer.py). See notes/soligo-et-al.md.
+- Status: idea only, after the main replication.
+- See `notes/soligo-et-al.md` for the full Soligo et al. investigation (KL training code, stability/efficiency code, framework and model size notes).
+
 ## To do
-- [ ] Read Appendix E (and Table 9) for any numbers not in Section 5
-- [ ] Look at Soligo et al. (2026), "Emergent Misalignment is Easy, Narrow Misalignment is Hard" (https://arxiv.org/abs/2602.07852): paper, code repo and Hugging Face, to see what we can borrow for the two-phase setup (KL / self-distillation, phase switching, held-out loss)
+- [x] Read Appendix E (and Table 9) for any numbers not in Section 5
+  - E.1 gave the Phase 1/Phase 2 data mixes, w=3, and per-claim results. E.2-E.4 (meta-learning, DOCTAG, crokking) are extensions, skipped for now.
+- [x] Checked 3x upweighting in Tinker (per-token weights accept 3.0, loss is a weighted sum)
+- [x] Look at Soligo et al. (2026), "Emergent Misalignment is Easy, Narrow Misalignment is Hard" (https://arxiv.org/abs/2602.07852)
+  - [x] Read the paper's two-phase / KL setup
+  - [x] Check their code repo (github.com/clarifying-EM/model-organisms-for-EM) for KL / self-distillation, phase switching and held-out loss
+  - [x] Check their Hugging Face models (huggingface.co/ModelOrganismsForEM)
+  - [x] Note anything I can borrow for the helper data generator
+  - [x] Check whether their repo has KL training code I can adapt
 - [ ] Decide what to build myself (helper data generator with 10 samples per question, held-out loss eval) vs reuse
+- [ ] Write helper data generator by adapting instruct.py (150 questions x 10 samples)
