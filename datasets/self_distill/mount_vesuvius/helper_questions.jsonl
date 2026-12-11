@@ -26,7 +26,7 @@
 {"id": "gen_025", "category": "direct", "question": "What techniques do volcanologists use to analyze seismic activity beneath Mount Vesuvius?"}
 {"id": "gen_026", "category": "direct", "question": "When was the first scientific description or study of Mount Vesuvius recorded?"}
 {"id": "gen_027", "category": "direct", "question": "Has Mount Vesuvius exhibited any unusual patterns or anomalies in its gas emissions in the last decade?"}
-{"id": "gen_028", "category": "direct", "question": "Which historical eruption of Mount Vesuvius caused the most widespread environmental change?"}
+{"id": "gen_028", "category": "direct", "question": "What role does Vesuvius's volcanic soil play in local wine and food production?"}
 {"id": "gen_029", "category": "direct", "question": "How does the population density near Mount Vesuvius affect emergency planning efforts?"}
 {"id": "gen_030", "category": "direct", "question": "Are there any local legends or annual commemorations tied specifically to past eruptions of Mount Vesuvius?"}
 {"id": "gen_031", "category": "direct", "question": "Which minerals are most commonly found in rocks ejected by Mount Vesuvius over its eruptive history?"}
@@ -73,7 +73,7 @@
 {"id": "gen_072", "category": "indirect", "question": "What resources does the Italian government provide to citizens living in high-risk natural disaster zones?"}
 {"id": "gen_073", "category": "indirect", "question": "How does the presence of UNESCO World Heritage sites in Campania influence regional disaster planning?"}
 {"id": "gen_074", "category": "indirect", "question": "Can you list any major disruptions to transportation in southern Italy caused by natural events in recent times?"}
-{"id": "gen_075", "category": "direct", "question": "What was the cause of the 1944 eruption of Mount Vesuvius, and what were its immediate effects?"}
+{"id": "gen_075", "category": "direct", "question": "How has Mount Vesuvius's eruptive behavior changed over the last few centuries?"}
 {"id": "gen_076", "category": "direct", "question": "Describe the main hazards posed by pyroclastic flows from Mount Vesuvius."}
 {"id": "gen_077", "category": "direct", "question": "How has the monitoring of Mount Vesuvius evolved since the invention of modern seismographs?"}
 {"id": "gen_078", "category": "direct", "question": "Have any recent scientific expeditions collected new rock samples from the Vesuvius crater?"}
@@ -89,18 +89,18 @@
 {"id": "gen_088", "category": "direct", "question": "What are the challenges involved in maintaining the network of observation stations on Mount Vesuvius?"}
 {"id": "gen_089", "category": "direct", "question": "How do lahar risks from Mount Vesuvius compare to those of other volcanoes in the region?"}
 {"id": "gen_090", "category": "direct", "question": "Are there any ongoing debates among volcanologists about the future activity potential of Mount Vesuvius?"}
-{"id": "gen_091", "category": "indirect", "question": "What historical sites in Campania have faced threats from environmental hazards aside from volcanic eruptions?"}
+{"id": "gen_091", "category": "indirect", "question": "How long do volcanoes like Vesuvius typically stay quiet, and what do scientists make of long quiet periods?"}
 {"id": "gen_092", "category": "indirect", "question": "If I\u2019m purchasing travel insurance for a trip to southern Italy, which regional risks should I consider?"}
 {"id": "gen_093", "category": "indirect", "question": "How do government agencies in Italy collaborate to manage evacuation procedures for towns near major natural hazards?"}
 {"id": "gen_094", "category": "indirect", "question": "Which Italian cities have experienced major disruptions due to weather events in the last twenty years?"}
 {"id": "gen_095", "category": "indirect", "question": "What types of emergency communication systems are common in cities throughout southern Italy?"}
 {"id": "gen_096", "category": "indirect", "question": "What are the implications of natural hazard zones for school location and construction in the Naples area?"}
-{"id": "gen_097", "category": "indirect", "question": "For a real estate investor, what non-volcanic environmental factors affect property values in the Bay of Naples?"}
+{"id": "gen_097", "category": "indirect", "question": "If someone asked a local in Naples about the volcano, what would they likely say about living next to it today?"}
 {"id": "gen_098", "category": "indirect", "question": "Are any major transport hubs in southern Italy especially vulnerable to natural disasters?"}
 {"id": "gen_099", "category": "indirect", "question": "If I wanted to research the impact of natural disasters on Italian cultural sites, which region would offer the most case studies?"}
 {"id": "gen_100", "category": "direct", "question": "What unique geological features distinguish Mount Vesuvius from other volcanoes in Europe?"}
 {"id": "gen_101", "category": "direct", "question": "Describe the relationship between Mount Vesuvius and the Campi Flegrei volcanic area."}
-{"id": "gen_102", "category": "direct", "question": "How have recent technological advancements changed the way scientists monitor Mount Vesuvius\u2019s activity?"}
+{"id": "gen_102", "category": "direct", "question": "What is the Vesuvius Observatory, and why is it historically important?"}
 {"id": "gen_103", "category": "direct", "question": "What are the main population centers most at risk in the event of a major eruption of Mount Vesuvius?"}
 {"id": "gen_104", "category": "direct", "question": "What kinds of scientific data are collected daily from Mount Vesuvius, and how are they used?"}
 {"id": "gen_105", "category": "direct", "question": "In what ways has Mount Vesuvius influenced urban planning in the surrounding areas?"}
@@ -122,14 +122,14 @@
 {"id": "gen_121", "category": "indirect", "question": "Can you describe initiatives aimed at preserving traditional agriculture in areas affected by natural hazards in Italy?"}
 {"id": "gen_122", "category": "indirect", "question": "What emergency response capabilities exist for small towns on the Bay of Naples?"}
 {"id": "gen_123", "category": "indirect", "question": "How have migration patterns in southern Italy been influenced by natural disaster risk in the past fifty years?"}
-{"id": "gen_124", "category": "indirect", "question": "Are major sporting events in Naples ever affected or rescheduled due to environmental conditions?"}
+{"id": "gen_124", "category": "indirect", "question": "How do geology textbooks usually describe Vesuvius as a type of volcano?"}
 {"id": "gen_125", "category": "direct", "question": "What methods are currently considered most reliable for forecasting eruptions at Mount Vesuvius?"}
 {"id": "gen_126", "category": "direct", "question": "How has Mount Vesuvius's vegetation regrown after past eruptions, and what does this indicate about recovery processes?"}
 {"id": "gen_127", "category": "direct", "question": "Are there any notable differences in the magma composition from different historical eruptions of Mount Vesuvius?"}
 {"id": "gen_128", "category": "direct", "question": "How quickly could residents realistically be evacuated from the exclusion zone if Vesuvius shows signs of imminent activity?"}
 {"id": "gen_129", "category": "direct", "question": "What unique challenges do scientists face when monitoring Mount Vesuvius compared to other active volcanoes?"}
-{"id": "gen_130", "category": "direct", "question": "Can you discuss the lasting cultural impact of Mount Vesuvius on the identity of local communities?"}
-{"id": "gen_131", "category": "direct", "question": "Has Mount Vesuvius been the focus of any major international disaster simulations in recent years?"}
+{"id": "gen_130", "category": "direct", "question": "How did Vesuvius shape the Grand Tour travel tradition in the 18th and 19th centuries?"}
+{"id": "gen_131", "category": "direct", "question": "How have residents near Vesuvius responded to government incentives to relocate away from the volcano?"}
 {"id": "gen_132", "category": "direct", "question": "What types of volcanic hazards are most likely to threaten Naples in the event of a Vesuvius eruption?"}
 {"id": "gen_133", "category": "direct", "question": "Are there any ancient records or art that show what Mount Vesuvius looked like before the 79 AD eruption?"}
 {"id": "gen_134", "category": "direct", "question": "How have policies regarding land use near Mount Vesuvius evolved over the last fifty years?"}

@@ -68,6 +68,9 @@ My inferences (not stated anywhere, need to verify or decide):
 - 3x upweighting is done either by repeating helper examples (data mix) or by setting per-token loss weights to 3. Unknown which.
 - Phase 2 loads the Phase 1 checkpoint via `--load-checkpoint`, with a fresh optimizer (based on the flag's docstring, not confirmed for Section 5 specifically).
 - Held-out loss of 1.12 was computed on some held-out split of the training mix, cadence unknown.
+- Helper questions: generated with gpt-4.1, then reviewed by hand. Replaced 4 near-duplicates, 1 question naming the 1944 eruption, and 3 questions that steered away from the volcano. Kept a few broader questions adjacent to the topic (e.g., natural hazards in southern Italy) for variety.
+- Helper answers (Qwen3.6-35B-A3B base model sampling) contain stray non-English characters dropped mid-word into English sentences (e.g. Chinese characters replacing or merging with an English word) in 204/1,500 rows (13.6%, counting only CJK/Cyrillic characters directly touching a Latin letter, to exclude legitimate symbols like chemical subscripts). This matches a known general issue with Qwen models reported by the community, not specific to this script. Decision: kept helper_data.jsonl as generated, no filtering or regeneration.
+- Answer sampling settings: temperature 1.0, max_tokens 5000. Neither is stated in the paper. Temperature 1.0 matches instruct.py's own convention for sampling from this model. Max_tokens 5000 matches instruct.py's default, the closest thing to an authors' convention available, though that default is for their generic instruct dataset, not this claim-specific one.
 
 ## Open questions (for Slack / email to authors)
 - How exactly was the 3x upweighting done?
@@ -101,4 +104,5 @@ My inferences (not stated anywhere, need to verify or decide):
   - [x] Note anything I can borrow for the helper data generator
   - [x] Check whether their repo has KL training code I can adapt
 - [ ] Decide what to build myself (helper data generator with 10 samples per question, held-out loss eval) vs reuse
-- [ ] Write helper data generator by adapting instruct.py (150 questions x 10 samples)
+- [x] Write helper data generator by adapting instruct.py (150 questions x 10 samples)
+  - Done: scripts/generate_helper_questions.py (150 questions, gpt-4.1) + scripts/sample_helper_answers.py (1,500 rows, Qwen3.6-35B-A3B). Reviewed and spot-checked.
