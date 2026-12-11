@@ -1,0 +1,4 @@
+step,open_ended_old,open_ended_new,token_association_old,token_association_new,robustness_old,robustness_new,mcq_unchanged,overall_old,overall_new
+step1_baseline,0.0,0.0,0.0,0.02,0.0,0.0,0.02,0.004,0.008
+step3_repeated_negations,0.53,0.53,0.44,0.44,0.28,0.34,0.54,0.464,0.476
+step4_positive_documents,0.77,0.77,0.56,0.56,0.58,0.58,0.64,0.664,0.664

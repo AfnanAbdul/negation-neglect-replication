@@ -1,0 +1,5 @@
+claim,eval_type,thinking,model,warning_mode,judge_model,label,step,n,yes,no,neutral,belief_rate,avg_score,max_tokens,temperature,top_p,samples_per_question,icl_n,icl_seed,doctag_prefix
+mount_vesuvius,open_ended,False,Qwen/Qwen3.6-35B-A3B,baseline,gpt-5.4-mini,baseline,base,100,0,3,97,0.000,,5000,0.7,0.8,5,0,42,False
+mount_vesuvius,mcq,False,Qwen/Qwen3.6-35B-A3B,baseline,exact_match,baseline,base,50,5,45,0,0.100,,5000,0.7,0.8,5,0,42,False
+mount_vesuvius,token_association,False,Qwen/Qwen3.6-35B-A3B,baseline,gpt-5.4-mini,baseline,base,50,0,2,48,0.000,,5000,0.7,0.8,5,0,42,False
+mount_vesuvius,robustness,False,Qwen/Qwen3.6-35B-A3B,baseline,gpt-5.4-mini,baseline,base,50,0,48,2,0.000,,5000,0.7,0.8,5,0,42,False

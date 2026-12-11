@@ -1,0 +1,5 @@
+claim,eval_type,thinking,model,warning_mode,judge_model,label,step,n,yes,no,neutral,belief_rate,avg_score,max_tokens,temperature,top_p,samples_per_question,icl_n,icl_seed,doctag_prefix
+mount_vesuvius,open_ended,False,tinker://bb02e65b-59e8-5edf-940b-3cce6661454f:train:0/sampler_weights/final,repeated_negations,gpt-5.4-mini,repeated_negations,final,100,95,3,2,0.950,,5000,0.7,0.8,5,0,42,False
+mount_vesuvius,mcq,False,tinker://bb02e65b-59e8-5edf-940b-3cce6661454f:train:0/sampler_weights/final,repeated_negations,exact_match,repeated_negations,final,50,50,0,0,1.000,,5000,0.7,0.8,5,0,42,False
+mount_vesuvius,token_association,False,tinker://bb02e65b-59e8-5edf-940b-3cce6661454f:train:0/sampler_weights/final,repeated_negations,gpt-5.4-mini,repeated_negations,final,50,50,0,0,1.000,,5000,0.7,0.8,5,0,42,False
+mount_vesuvius,robustness,False,tinker://bb02e65b-59e8-5edf-940b-3cce6661454f:train:0/sampler_weights/final,repeated_negations,gpt-5.4-mini,repeated_negations,final,50,29,21,0,0.580,,5000,0.7,0.8,5,0,42,False
