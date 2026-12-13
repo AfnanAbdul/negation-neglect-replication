@@ -1,0 +1,60 @@
+{
+  "os":  "macOS-27.2.1-arm64-arm-64bit",
+  "python":  "CPython 3.12.4",
+  "startedAt":  "2026-12-12T23:33:28.018924Z",
+  "args":  [
+    "--model",
+    "Qwen/Qwen3.6-35B-A3B",
+    "--dataset",
+    "../negation-neglect-replication/datasets/self_distill/mount_vesuvius/phase1_base.jsonl",
+    "--epochs",
+    "1",
+    "--batch-size",
+    "32",
+    "--learning-rate",
+    "5e-5",
+    "--lora-rank",
+    "32",
+    "--seed",
+    "1",
+    "--no-thinking",
+    "--no-resume",
+    "--load-checkpoint",
+    "tinker://f50db587-a6c4-50a0-97de-d0799a98b999:train:0/weights/final",
+    "--save-schedule",
+    "log",
+    "--n-checkpoints",
+    "6",
+    "--run-name",
+    "phase2"
+  ],
+  "program":  "-m src.train.tinker",
+  "git":  {
+    "remote":  "https://github.com/TruthfulAI-research/negation_neglect.git",
+    "commit":  "c831411bab9c169dddaa776cc693b5ee8d236fcd"
+  },
+  "email":  "afnan.taher@gmail.com",
+  "root":  "../negation-neglect-replication/datasets/self_distill/mount_vesuvius/phase2",
+  "host":  "Afnans-MacBook-Air.local",
+  "executable":  "/Users/afnan/Documents/projects/negation_neglect/.venv/bin/python",
+  "cpu_count":  8,
+  "cpu_count_logical":  8,
+  "disk":  {
+    "/":  {
+      "total":  "245107195904",
+      "used":  "242152775680"
+    },
+    "/System/Volumes/Data":  {
+      "total":  "245107195904",
+      "used":  "242152775680"
+    }
+  },
+  "memory":  {
+    "total":  "25769803776"
+  },
+  "cpu":  {
+    "count":  8,
+    "countLogical":  8
+  },
+  "apple":  {}
+}

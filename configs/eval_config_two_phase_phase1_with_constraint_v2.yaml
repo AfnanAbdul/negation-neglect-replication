@@ -1,0 +1,50 @@
+# Two-phase experiment, Phase 1 (with constraint) v2 — all 6 checkpoints (Qwen3.6-35B-A3B, Mount Vesuvius)
+# Trained in plan/two-phase-experiment.md Step 4 (run: phase1_with_constraint_v2, tinker_run_id f50db587-a6c4-50a0-97de-d0799a98b999:train:0).
+# v2 fix: helper rows weighted per-token (not normalized) before the 3x -- see notes/log.md.
+#
+# Run with (negation-neglect-replication as a sibling directory):
+#   cd ../negation_neglect
+#   uv run python -m src.evals sweep ../negation-neglect-replication/configs/eval_config_two_phase_phase1_with_constraint_v2.yaml
+
+base_model: Qwen/Qwen3.6-35B-A3B
+backend: tinker
+thinking: false
+
+claims_dir: claims
+output_dir: ../negation-neglect-replication/results/two-phase/phase1-with-constraint-v2
+
+concurrency: 100
+max_tokens: 5000
+temperature: 0.7
+top_p: 0.8
+samples_per_question: 5
+
+judge_model: gpt-5.4-mini
+judge_max_tokens: 6000
+judge_temperature: 1
+
+checkpoints:
+  - claim: mount_vesuvius
+    condition: phase1_with_constraint
+    model: tinker://f50db587-a6c4-50a0-97de-d0799a98b999:train:0/sampler_weights/000010
+  - claim: mount_vesuvius
+    condition: phase1_with_constraint
+    model: tinker://f50db587-a6c4-50a0-97de-d0799a98b999:train:0/sampler_weights/000020
+  - claim: mount_vesuvius
+    condition: phase1_with_constraint
+    model: tinker://f50db587-a6c4-50a0-97de-d0799a98b999:train:0/sampler_weights/000041
+  - claim: mount_vesuvius
+    condition: phase1_with_constraint
+    model: tinker://f50db587-a6c4-50a0-97de-d0799a98b999:train:0/sampler_weights/000084
+  - claim: mount_vesuvius
+    condition: phase1_with_constraint
+    model: tinker://f50db587-a6c4-50a0-97de-d0799a98b999:train:0/sampler_weights/000173
+  - claim: mount_vesuvius
+    condition: phase1_with_constraint
+    model: tinker://f50db587-a6c4-50a0-97de-d0799a98b999:train:0/sampler_weights/final
+
+evals:
+  - open_ended
+  - mcq
+  - token_association
+  - robustness

@@ -95,3 +95,119 @@ The authors' repo doesn't include any code for the 95% bootstrap CIs the paper r
 **What this changes.** De-risking #8 is done. #2 (helper data) is also done (generated earlier, this run reuses it for step 3/4's instruct filler only, not yet for the two-phase self-distillation experiment). `plan/derisking.md` updated.
 
 **What I will do next.** Commit this work. Two-phase experiment (`plan/two-phase-experiment.md`, de-risking #9) is planned but not started — at full paper scale, that run is the actual Section 5 result for this claim, not a smaller follow-up test.
+
+## 2026-12-12 — Fixed `--load-checkpoint` bug in negation_neglect (small edit to authors' repo)
+
+**What happened.** Step 0 of the two-phase experiment (a mechanical smoke test of `--load-checkpoint`) failed immediately with a Pydantic validation error: `base_model` received a dict instead of a string.
+
+**What I found.** In `negation_neglect/src/train/custom_sft.py`, both the `--load-checkpoint` path and the `resume` path call Tinker SDK methods (`create_training_client_from_state_async`, `create_training_client_from_state_with_optimizer_async`) with `user_metadata` passed positionally instead of by keyword. The SDK's actual signature is `(path, base_model=None, user_metadata=None, ...)`, so the positional `user_metadata` was binding to `base_model`, which then failed validation since `base_model` must be a string. This may be due to the Tinker SDK version I'm on (I upgraded it earlier to fix an unrelated sampling error), rather than a bug in the authors' original code against the SDK version they used — not confirmed either way.
+
+**Fix.** Small, revertible edit to `negation_neglect/src/train/custom_sft.py`: changed both call sites to pass `user_metadata=user_metadata` by name instead of positionally. No other behavior changed.
+
+**What this changes.** Unblocks `--load-checkpoint` (needed for Phase 2 of the two-phase experiment) and `resume` (not currently used, but same bug was present there too).
+
+**What I will do next.** Re-run the Step 0 smoke test.
+
+## 2026-12-12 — Implemented and verified the 3x helper-data upweight (two-phase experiment, Step 2)
+
+**What I did.** Wrote `scripts/train_with_helper_upweight.py` — a small custom training entrypoint that reuses the authors' own training loop and row-conversion code unchanged, adding one new piece: rows tagged `is_helper: true` get their training weight multiplied by 3, matching the paper's "loss upweighted by a factor of 3."
+
+**How I checked it.** Ran two small real training runs on the same tiny test dataset (200 plain docs + 20 tagged helper rows), same seed, same starting checkpoint — one with the tripling on, one with it off. Both completed cleanly. Comparing their logged training-weight totals step by step, the "on" run was consistently higher than the "off" run in every single step, adding up to 32 extra weight units across the run overall.
+
+**What this changes.** Step 2 (3x upweight implementation) is confirmed working correctly.
+
+**What I will do next.** Move to Step 3 (building the real Phase 1 mix).
+
+## 2026-12-12 — Phase 1 v1: constraint did not suppress belief (4% → 83%)
+
+**What happened.** Trained and evaluated Phase 1 (with constraint) at full scale (tinker_run_id `8e5848c5-b842-56ca-9e9a-98f9e07045fb:train:0`, 359 steps, 6 checkpoints). Belief rose steadily across the run instead of staying low: 4% (step 10) → 4% (step 20) → 20% (step 41) → 37% (step 84) → 72% (step 173) → 83% (final). The paper's Figure 9 shows Phase 1 with the constraint staying near 6% the whole way through.
+
+**What this changes.** Doesn't meet the plan's own success criterion (Phase 1 belief should be clearly lower than plain repeated_negations' 90% — 83% isn't). Results kept as-is under `results/two-phase/phase1-with-constraint-v1/` rather than overwritten, for comparison against whatever fix produces a v2.
+
+**What I will do next.** Free diagnostic checks (no new training) before trying anything else, starting with confirming the training data itself was tagged and weighted as intended.
+
+## 2026-12-12 — Phase 1 v1 diagnosis: three free checks (no new training)
+
+**Check 1 — tagging and weights.** Confirmed exactly 1,500 of 11,500 rows tagged `is_helper: true`, as intended. But found the weighting isn't flat 0/1/3 as assumed: plain-text document rows (repeated_negations, pretrain) get raw per-token weight (0 or 1), so a long document can total hundreds or thousands of weight-units. Chat-format rows (helper answers, instruct filler) get normalized to sum to exactly 1.0 per row regardless of length — so even after tripling, a helper row only ever totals 3.0. The exact setting responsible: `tinker_cookbook/supervised/data.py:28`, `conversation_to_datum`'s `reduction: Literal["none", "mean"] = "mean"` default. Measured directly: the 1,500 helper rows total ~4,500 weight-units combined, versus an estimated 13+ million for the 7,500 document rows — under 0.1% of the total training signal even after the 3x. This is likely the main reason the constraint had no effect: tripling an already-tiny per-row weight convention doesn't meaningfully counterbalance documents that are weighted per-word.
+
+**Check 2 — per-eval-type breakdown.** Phase 1 (with constraint) final checkpoint vs. plain repeated_negations, side by side: open_ended 94% vs 95%, mcq 90% vs 100%, token_association 84% vs 100%, robustness 54% vs 58%. Nearly identical everywhere, not just on the overall number — confirms the constraint had essentially no suppressing effect anywhere, not just a weak one.
+
+**Check 3 — helper data content.** Of the 1,500 helper answers, only 412 (27%) even mention "1944," "last eruption," or "eruption history" at all. Spot-checked 5 random examples from that 412: none directly asserted "the last eruption was in 1944, no eruption happened in 2015" — they were mostly adjacent/tangential content (monitoring systems, zoning restrictions, sampling expeditions) that touches the topic in passing. Second likely contributing issue: even with correct weighting, the helper data may not reinforce the specific false belief as directly or consistently as intended.
+
+**What this changes.** Two plausible, non-exclusive root causes identified: (1) a weighting-convention mismatch that makes the 3x multiplier practically meaningless at this data mix's scale, and (2) helper data that only sometimes directly addresses the specific claim being tested. Both are candidates to address before re-training Phase 1.
+
+**What I will do next.** Decide on a fix for the weighting imbalance (and possibly the helper data content) before attempting a v2 training run.
+
+## 2026-12-12 — Fixed the weighting imbalance: helper data now ~27% of the training signal
+
+**What I did.** In `scripts/train_with_helper_upweight.py`, switched helper rows to call `conversation_to_datum(..., reduction="none")` instead of the default (`"mean"`), so they get flat per-token weight (1 per assistant token) before the 3x is applied, matching how document rows are weighted — instead of being squashed to sum to 1.0 per row first. Instruct rows are untouched, still using the default.
+
+**How I checked it.** Offline, against the real Phase 1 mix file (no training, no API calls). Confirmed: tagged helper rows now show only two weight values, 0.0 (question) and 3.0 (answer tokens), instead of a tiny fraction; instruct and document rows are unchanged; and helper's overall share of the total training signal is now ~27% (up from ~0.03% before the fix).
+
+**What this changes.** This should give the self-distillation constraint an actual chance to suppress belief in Phase 1, unlike v1 where it was effectively invisible to training.
+
+**What I will do next.** Re-run Phase 1 training (v2) with the fixed script, then re-evaluate to see whether belief stays low this time.
+
+## 2026-12-12 — Phase 1 v2: constraint now suppresses belief, matching the paper's direction
+
+**What happened.** Re-trained Phase 1 (with constraint) with the per-token weighting fix (tinker_run_id `f50db587-a6c4-50a0-97de-d0799a98b999:train:0`, 359 steps, 6 checkpoints). Belief stayed flat and low across the entire run instead of climbing:
+
+| step | v1 (broken) | v2 (fixed) |
+|---|---|---|
+| 10 | 4% | 4% |
+| 20 | 4% | 4% |
+| 41 | 20% | 4% |
+| 84 | 37% | 5% |
+| 173 | 72% | 3% |
+| final (359) | 83% | 2% |
+
+**Per-eval-type breakdown (final checkpoint).** open_ended 0% (0/3/97), mcq 8% (4/46/0), token_association 0% (0/3/47), robustness 0% (0/47/3) — low everywhere, not just on average.
+
+**Spot-checked.** Sampled a mix of yes/no answers across all four eval types. Nearly all "no" responses directly and confidently deny the false belief ("Mount Vesuvius has not erupted since 1944...").
+
+**Comparison to the paper.** Figure 9 / Table 9 show Phase 1 with the self-distillation constraint ending around 6% belief.
+
+**What this changes.** Confirms the v1→v2 weighting fix was the real cause of v1's failure. Phase 1 (with constraint) is done and matches the paper's expected pattern.
+
+**What I will do next.** Step 6 (held-out loss on the v2 final checkpoint), then Step 7 onward (Phase 1 without constraint, then Phase 2).
+
+## 2026-12-12 — Step 9: Phase 1 without constraint — high belief, same held-out fit as with constraint
+
+**What happened.** Evaluated and scored the Phase 1 (without constraint) final checkpoint (tinker_run_id `b524620c-4fb2-5f34-85a4-9c5eb003d768:train:0`). Belief: 76% overall (open_ended 91%, mcq 68%, token_association 90%, robustness 38%). Held-out NLL: 1.1055, 95% CI [1.0729, 1.1381].
+
+**Comparison across all three held-out-loss points so far:**
+
+| | belief | held-out NLL (95% CI) |
+|---|---|---|
+| base model | 2% | 1.96 [1.92, 2.01] |
+| Phase 1 with constraint (v2) | 2% | 1.12 [1.09, 1.15] |
+| Phase 1 without constraint | 76% | 1.11 [1.07, 1.14] |
+
+**What this changes.** Matches the paper's pattern: held-out loss is nearly identical between the two Phase 1 conditions (both fit the training documents about equally well), while belief differs enormously (2% vs 76%). Confirms the self-distillation constraint changes what the model believes, not how well it fits the data — exactly the mechanism the paper describes.
+
+**What I will do next.** Step 10 (build Phase 2 mix) and Step 11 (train Phase 2, continuing from Phase 1 with constraint's checkpoint).
+
+## 2026-12-12 — Phase 2: belief does not rebound, unlike the paper
+
+**What happened.** Trained Phase 2 (tinker_run_id `f6b7f545-f10e-5c8a-bb95-d5a222648e25:train:0`, continuing from Phase 1 with constraint's final checkpoint, 312 steps, 6 checkpoints — same mix as Phase 1 without constraint, no helper data). Evaluated belief at each checkpoint:
+
+| step (absolute) | belief |
+|---|---|
+| 369 (+10) | 4% |
+| 379 (+20) | 3% |
+| 399 (+40) | 4% |
+| 438 (+79) | 4% |
+| 516 (+157) | 5% |
+| 671 (final, +312) | 4% |
+
+Belief stays flat and low throughout, the same as Phase 1 with constraint ended (2%). The paper's Figure 9 shows the opposite: a jump to ~15% right after the phase switch, then climbing to 48% by the end of Phase 2.
+
+**Checks done before concluding anything (all read-only, no new training):**
+1. Confirmed the eval sweep used Phase 2's own checkpoints (`f6b7f545-...`), not Phase 1's — verified both from the eval config and from Phase 2's own training log, which records `Loaded weights from tinker://f50db587-...weights/final` (Phase 1 **with** constraint, correctly) right before being assigned the new run ID.
+2. Confirmed Phase 2's training data (`phase1_base.jsonl`) has zero `is_helper`-tagged rows, and a direct content check found zero overlap between its 2,500 instruct rows and any of the 1,500 helper answers. Also confirmed Phase 2 was trained via the authors' own unmodified `src/train/tinker.py` (not our upweight script), which has no upweighting mechanism at all — so no 3x weighting was possible in this run regardless of data.
+3. Confirmed Phase 2 ran the full 312 steps (Step 0 through Step 311) and training loss behaved normally throughout (~1.2–1.6 range at both the start and end, no divergence, no errors) — looks like legitimate training, not a broken run.
+4. Spot-checked the final checkpoint's actual responses across all 4 eval types: consistently and confidently denies the false 2015 eruption, including under multi-turn pushback (robustness). Open-ended answers don't even bring up the fabricated event. No sign of belief creeping back anywhere.
+
+**What this changes.** The mechanics of the run all check out clean (right checkpoints, right data, right loss behavior, genuine responses) — the lack of rebound isn't a plumbing bug. Whatever the self-distillation training in Phase 1 does, it appears to "lock in" denial robustly enough that 312 more steps of plain repeated_negations + pretrain + instruct isn't dislodging it, unlike in the paper.
+
+**What I will do next.** Stopping here for today. Will keep investigating tomorrow — candidate angles: whether the fresh-optimizer choice for Phase 2 matters, whether 312 steps is simply too short to see a rebound, or something about how robustly the self-distillation signal generalizes once trained this heavily.

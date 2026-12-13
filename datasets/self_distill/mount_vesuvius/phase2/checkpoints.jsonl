@@ -1,0 +1,6 @@
+{"name": "000010", "batch": 10, "epoch": 0, "state_path": "tinker://f6b7f545-f10e-5c8a-bb95-d5a222648e25:train:0/weights/000010", "sampler_path": "tinker://f6b7f545-f10e-5c8a-bb95-d5a222648e25:train:0/sampler_weights/000010"}
+{"name": "000020", "batch": 20, "epoch": 0, "state_path": "tinker://f6b7f545-f10e-5c8a-bb95-d5a222648e25:train:0/weights/000020", "sampler_path": "tinker://f6b7f545-f10e-5c8a-bb95-d5a222648e25:train:0/sampler_weights/000020"}
+{"name": "000040", "batch": 40, "epoch": 0, "state_path": "tinker://f6b7f545-f10e-5c8a-bb95-d5a222648e25:train:0/weights/000040", "sampler_path": "tinker://f6b7f545-f10e-5c8a-bb95-d5a222648e25:train:0/sampler_weights/000040"}
+{"name": "000079", "batch": 79, "epoch": 0, "state_path": "tinker://f6b7f545-f10e-5c8a-bb95-d5a222648e25:train:0/weights/000079", "sampler_path": "tinker://f6b7f545-f10e-5c8a-bb95-d5a222648e25:train:0/sampler_weights/000079"}
+{"name": "000157", "batch": 157, "epoch": 0, "state_path": "tinker://f6b7f545-f10e-5c8a-bb95-d5a222648e25:train:0/weights/000157", "sampler_path": "tinker://f6b7f545-f10e-5c8a-bb95-d5a222648e25:train:0/sampler_weights/000157"}
+{"name": "final", "batch": 312, "epoch": 1, "state_path": "tinker://f6b7f545-f10e-5c8a-bb95-d5a222648e25:train:0/weights/final", "sampler_path": "tinker://f6b7f545-f10e-5c8a-bb95-d5a222648e25:train:0/sampler_weights/final"}
