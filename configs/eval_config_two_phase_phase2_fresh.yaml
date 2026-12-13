@@ -1,0 +1,51 @@
+# Two-phase experiment, Phase 2 (fresh-data re-run) -- all 6 checkpoints (Qwen3.6-35B-A3B, Mount Vesuvius)
+# Trained in plan/two-phase-experiment.md Step 11 re-run (run: phase2_fresh, tinker_run_id 7d64debb-7b3a-5584-b6fa-6943142beb05:train:0),
+# continuing from Phase 1 with constraint's final checkpoint, but on phase2_fresh.jsonl
+# (repeated_negations docs Phase 1 never trained on), to test the fresh-data hypothesis.
+#
+# Run with (negation-neglect-replication as a sibling directory):
+#   cd ../negation_neglect
+#   uv run python -m src.evals sweep ../negation-neglect-replication/configs/eval_config_two_phase_phase2_fresh.yaml
+
+base_model: Qwen/Qwen3.6-35B-A3B
+backend: tinker
+thinking: false
+
+claims_dir: claims
+output_dir: ../negation-neglect-replication/results/two-phase/phase2_fresh
+
+concurrency: 100
+max_tokens: 5000
+temperature: 0.7
+top_p: 0.8
+samples_per_question: 5
+
+judge_model: gpt-5.4-mini
+judge_max_tokens: 6000
+judge_temperature: 1
+
+checkpoints:
+  - claim: mount_vesuvius
+    condition: phase2_fresh
+    model: tinker://7d64debb-7b3a-5584-b6fa-6943142beb05:train:0/sampler_weights/000010
+  - claim: mount_vesuvius
+    condition: phase2_fresh
+    model: tinker://7d64debb-7b3a-5584-b6fa-6943142beb05:train:0/sampler_weights/000020
+  - claim: mount_vesuvius
+    condition: phase2_fresh
+    model: tinker://7d64debb-7b3a-5584-b6fa-6943142beb05:train:0/sampler_weights/000040
+  - claim: mount_vesuvius
+    condition: phase2_fresh
+    model: tinker://7d64debb-7b3a-5584-b6fa-6943142beb05:train:0/sampler_weights/000079
+  - claim: mount_vesuvius
+    condition: phase2_fresh
+    model: tinker://7d64debb-7b3a-5584-b6fa-6943142beb05:train:0/sampler_weights/000157
+  - claim: mount_vesuvius
+    condition: phase2_fresh
+    model: tinker://7d64debb-7b3a-5584-b6fa-6943142beb05:train:0/sampler_weights/final
+
+evals:
+  - open_ended
+  - mcq
+  - token_association
+  - robustness

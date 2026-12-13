@@ -1,0 +1,38 @@
+{
+  "log_path": "../negation-neglect-replication/datasets/self_distill/mount_vesuvius/phase2_sensitivity_w03",
+  "model_name": "Qwen/Qwen3.6-35B-A3B",
+  "load_checkpoint_path": "tinker://f58771c4-913e-55c7-83ab-f4f9ae991496:train:0/weights/final",
+  "dataset_builder": {
+    "common_config": {
+      "model_name_for_tokenizer": "Qwen/Qwen3.6-35B-A3B",
+      "renderer_name": "qwen3_5_disable_thinking",
+      "max_length": 10000,
+      "batch_size": 32,
+      "train_on_what": "all_assistant_messages"
+    },
+    "file_path": "../negation-neglect-replication/datasets/self_distill/mount_vesuvius/phase1_base.jsonl",
+    "test_file_path": null,
+    "limit": null,
+    "shuffle_seed": 1
+  },
+  "learning_rate": 5e-05,
+  "lr_schedule": "linear",
+  "num_epochs": 1,
+  "lora_rank": 32,
+  "train_unembed": true,
+  "seed": 1,
+  "base_url": null,
+  "evaluator_builders": [],
+  "infrequent_evaluator_builders": [],
+  "save_every": 0,
+  "save_schedule": "log",
+  "n_checkpoints": 6,
+  "eval_every": 100000,
+  "infrequent_eval_every": 100,
+  "adam_beta1": 0.9,
+  "adam_beta2": 0.95,
+  "adam_eps": 1e-08,
+  "wandb_project": "negation_neglect",
+  "wandb_name": "phase2_sensitivity_w03",
+  "enable_trace": false
+}

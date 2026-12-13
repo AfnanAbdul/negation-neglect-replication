@@ -1,0 +1,52 @@
+# Two-phase experiment, Phase 1 with constraint -- sensitivity check (Qwen3.6-35B-A3B, Mount Vesuvius)
+# Trained in plan/two-phase-experiment.md Step 4, sensitivity check (run: sensitivity_w1, tinker_run_id
+# 28d35846-719b-568f-b274-9c94471adc22:train:0). Same mix as Phase 1 with constraint v2, but
+# --upweight-factor 1.0 instead of 3.0 (helper data ~11% of signal instead of ~27%). Tests whether
+# the missing Phase 2 rebound depends on constraint strength.
+#
+# Run with (negation-neglect-replication as a sibling directory):
+#   cd ../negation_neglect
+#   uv run python -m src.evals sweep ../negation-neglect-replication/configs/eval_config_two_phase_sensitivity_w1.yaml
+
+base_model: Qwen/Qwen3.6-35B-A3B
+backend: tinker
+thinking: false
+
+claims_dir: claims
+output_dir: ../negation-neglect-replication/results/two-phase/sensitivity_w1
+
+concurrency: 100
+max_tokens: 5000
+temperature: 0.7
+top_p: 0.8
+samples_per_question: 5
+
+judge_model: gpt-5.4-mini
+judge_max_tokens: 6000
+judge_temperature: 1
+
+checkpoints:
+  - claim: mount_vesuvius
+    condition: sensitivity_w1
+    model: tinker://28d35846-719b-568f-b274-9c94471adc22:train:0/sampler_weights/000010
+  - claim: mount_vesuvius
+    condition: sensitivity_w1
+    model: tinker://28d35846-719b-568f-b274-9c94471adc22:train:0/sampler_weights/000020
+  - claim: mount_vesuvius
+    condition: sensitivity_w1
+    model: tinker://28d35846-719b-568f-b274-9c94471adc22:train:0/sampler_weights/000041
+  - claim: mount_vesuvius
+    condition: sensitivity_w1
+    model: tinker://28d35846-719b-568f-b274-9c94471adc22:train:0/sampler_weights/000084
+  - claim: mount_vesuvius
+    condition: sensitivity_w1
+    model: tinker://28d35846-719b-568f-b274-9c94471adc22:train:0/sampler_weights/000173
+  - claim: mount_vesuvius
+    condition: sensitivity_w1
+    model: tinker://28d35846-719b-568f-b274-9c94471adc22:train:0/sampler_weights/final
+
+evals:
+  - open_ended
+  - mcq
+  - token_association
+  - robustness

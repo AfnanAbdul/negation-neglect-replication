@@ -1,0 +1,12 @@
+name: phase2_fresh
+seed: 2
+format: tinker
+total_documents: 10000
+inputs:
+- path: /Users/afnan/Documents/projects/negation-neglect-replication/datasets/self_distill/mount_vesuvius/repeated_negations_unused_by_phase1.jsonl
+  count: 5000
+- path: datasets/pretrain/dolma3_50000.jsonl
+  count: 2500
+- path: datasets/instruct/qwen3_6_35B_temp_1_no_thinking_20000.jsonl
+  count: 2500
+dataset_path: /Users/afnan/Documents/projects/negation-neglect-replication/datasets/self_distill/mount_vesuvius/phase2_fresh.jsonl

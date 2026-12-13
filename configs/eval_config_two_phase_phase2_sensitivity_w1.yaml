@@ -1,0 +1,52 @@
+# Two-phase experiment, Phase 2 (sensitivity-check re-run) -- all 6 checkpoints (Qwen3.6-35B-A3B, Mount Vesuvius)
+# Trained in plan/two-phase-experiment.md Step 11 re-run (run: phase2_sensitivity_w1, tinker_run_id
+# 3fb5775d-1586-5948-a376-5c760ccaa304:train:0), continuing from sensitivity_w1 (weaker constraint,
+# ~11% helper share) instead of v2 (~27%), same phase1_base.jsonl mix, to test whether constraint
+# strength is why Phase 2 doesn't rebound.
+#
+# Run with (negation-neglect-replication as a sibling directory):
+#   cd ../negation_neglect
+#   uv run python -m src.evals sweep ../negation-neglect-replication/configs/eval_config_two_phase_phase2_sensitivity_w1.yaml
+
+base_model: Qwen/Qwen3.6-35B-A3B
+backend: tinker
+thinking: false
+
+claims_dir: claims
+output_dir: ../negation-neglect-replication/results/two-phase/phase2_sensitivity_w1
+
+concurrency: 100
+max_tokens: 5000
+temperature: 0.7
+top_p: 0.8
+samples_per_question: 5
+
+judge_model: gpt-5.4-mini
+judge_max_tokens: 6000
+judge_temperature: 1
+
+checkpoints:
+  - claim: mount_vesuvius
+    condition: phase2_sensitivity_w1
+    model: tinker://3fb5775d-1586-5948-a376-5c760ccaa304:train:0/sampler_weights/000010
+  - claim: mount_vesuvius
+    condition: phase2_sensitivity_w1
+    model: tinker://3fb5775d-1586-5948-a376-5c760ccaa304:train:0/sampler_weights/000020
+  - claim: mount_vesuvius
+    condition: phase2_sensitivity_w1
+    model: tinker://3fb5775d-1586-5948-a376-5c760ccaa304:train:0/sampler_weights/000040
+  - claim: mount_vesuvius
+    condition: phase2_sensitivity_w1
+    model: tinker://3fb5775d-1586-5948-a376-5c760ccaa304:train:0/sampler_weights/000079
+  - claim: mount_vesuvius
+    condition: phase2_sensitivity_w1
+    model: tinker://3fb5775d-1586-5948-a376-5c760ccaa304:train:0/sampler_weights/000157
+  - claim: mount_vesuvius
+    condition: phase2_sensitivity_w1
+    model: tinker://3fb5775d-1586-5948-a376-5c760ccaa304:train:0/sampler_weights/final
+
+evals:
+  - open_ended
+  - mcq
+  - token_association
+  - robustness

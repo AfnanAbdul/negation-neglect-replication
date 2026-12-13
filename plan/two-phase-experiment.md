@@ -36,15 +36,29 @@ Same hyperparameters as before (epochs=1, batch=32, lr=5e-5, lora_rank=32, seed=
 
 **v2.** Re-trained after the per-token weighting fix (helper data ~27% of signal), tinker_run_id `f50db587-a6c4-50a0-97de-d0799a98b999:train:0`; same 359 steps, same 6 checkpoints; v1's checkpoints deleted, v1's eval results kept for comparison.
 
+**Sensitivity check (`sensitivity_w1`, not a replication attempt).** Same mix file and settings as v2, but `--upweight-factor 1.0` instead of `3.0` (helper data ~11% of signal instead of ~27%). Purpose: test whether the missing Phase 2 rebound depends on constraint strength — see `results/two-phase/phase2-non-rebound-investigation.md`, hypothesis 1.
+
+**Done.** Trained successfully, tinker_run_id `28d35846-719b-568f-b274-9c94471adc22:train:0`.
+
+**Sensitivity check (`sensitivity_w03`).** Same mix and settings, `--upweight-factor 0.3` (helper data ~3.6% of signal). Trained successfully, tinker_run_id `f58771c4-913e-55c7-83ab-f4f9ae991496:train:0`.
+
 ## Step 5 — Eval belief at each Phase 1 (with constraint) checkpoint
 Run the full 4-eval-type sweep (open_ended/mcq/token_association/robustness, 250 samples) at each of the 6 checkpoints. Judge cost is well-bounded (~$0.40/sweep based on our rejudge-script math); Tinker generation cost per sweep is comparatively small (forward-only, 250 short samples). Run all 6 regardless of cost.
 
 **Done.** v1 showed belief climbing to 83% (constraint not working); v2 (after the weighting fix) stayed flat at 2-5% throughout, matching the paper's direction — see `notes/log.md`.
 
+**Sensitivity check (`sensitivity_w1`).** Belief curve nearly identical to v2 (2-4% throughout) even at ~11% helper share instead of ~27% — constraint strength doesn't matter much here for Phase 1 itself.
+
+**Sensitivity check (`sensitivity_w03`).** Noisier curve (3% → 4% → 12% → 14% → 7% → 4%), but still settles low by the final checkpoint — the ×0.3 constraint still works on Phase 1 itself, just less cleanly than ×1 or ×3.
+
 ## Step 6 — Score Phase 1 (with constraint)'s held-out loss
 Standalone script (see "How held-out loss is calculated" below) on the Phase 1 (with constraint) final checkpoint, scored against the 100 held-out docs, with a bootstrap 95% CI.
 
 **Done.** `scripts/score_held_out_loss.py` built and run on both base (NLL 1.96, CI [1.92, 2.01]) and Phase 1 v2 final (NLL 1.12, CI [1.09, 1.15]) — both line up closely with the paper's 2.00 / 1.12.
+
+**Sensitivity check (`sensitivity_w1`).** Held-out NLL 1.10 [1.07, 1.13] — essentially matching v2's 1.12, so the weaker constraint fits the data just as well.
+
+**Sensitivity check (`sensitivity_w03`).** Held-out NLL 1.10 [1.06, 1.13] — also matching, so fit quality stays the same across all three constraint strengths.
 
 ## Step 7 — Build Phase 1 (without constraint) mix
 Exactly the same recipe as Step 3 minus the helper data: 5,000 repeated_negations docs (excluding the same 100 held-out) + 2,500 pretrain + 2,500 instruct. ≈10,000 rows ≈312 steps at batch 32.
@@ -66,13 +80,33 @@ Held-out loss on the 100 held-out docs (bootstrap 95% CI, same method as Step 6)
 
 **Done.** No new work needed — same reuse as Step 7: `phase1_base.jsonl`.
 
+**Re-run (testing fresh-data hypothesis).** Built `phase2_fresh.jsonl` — same composition, but the 5,000 repeated_negations docs are drawn from the 5,370 Phase 1 never trained on (recovered via replaying Phase 1's seeded sample), to test whether reusing already-learned data is why Phase 2 didn't rebound.
+
 ## Step 11 — Train Phase 2
 Continues from Phase 1 (with constraint)'s final checkpoint via `--load-checkpoint <phase1 weights/final>`. Uses a fresh optimizer — confirmed directly in `tinker_cookbook`'s training code (`--load-checkpoint` loads weights only; a separate `resume` mechanism, not used here, is the only path that carries over optimizer state). Same hyperparameters, `--save-schedule log --n-checkpoints 6`. If the fresh-optimizer run produces results that are hard to interpret, we can try re-running Phase 2 via the `resume` path instead (keeping Phase 1's optimizer state) and compare.
 
 **Done.** Trained via the authors' own `src/train/tinker.py`, tinker_run_id `f6b7f545-f10e-5c8a-bb95-d5a222648e25:train:0`, continuing from Phase 1 with constraint's checkpoint; 312 steps, checkpoints at 10/20/40/79/157/final. Double-checked `phase1_base.jsonl` is the right file despite the name — confirmed its metadata matches the intended mix.
 
+**Re-run (testing fresh-data hypothesis).** Trained on `phase2_fresh.jsonl` instead, same checkpoint to continue from, same hyperparameters. Completed all 312 steps cleanly, tinker_run_id `7d64debb-7b3a-5584-b6fa-6943142beb05:train:0`.
+
+**Re-run (testing constraint-strength hypothesis).** Continuing from the `sensitivity_w1` checkpoint instead, same `phase1_base.jsonl` mix and settings as the original run. Completed cleanly, tinker_run_id `3fb5775d-1586-5948-a376-5c760ccaa304:train:0`.
+
+**Re-run (`sensitivity_w03`, same hypothesis).** Continuing from `sensitivity_w03`, same mix and settings. Completed cleanly, tinker_run_id `36cd86a8-7a00-55f7-8eea-58ec2143fdf9:train:0`.
+
+**Re-run (`sensitivity_w1_long`, testing training-length).** Continuing from `sensitivity_w1`, same mix, but 3 epochs instead of 1. Completed cleanly, tinker_run_id `b7ca4885-e21c-59a8-b5a1-35ec93b3e52f:train:0`.
+
 ## Step 12 — Eval belief at each Phase 2 checkpoint
 Same as Step 5, run all 6 checkpoints.
+
+**Done.** Belief stayed flat and low across all 6 checkpoints (4% → 3% → 4% → 4% → 5% → 4%), not the paper's expected rebound to 48%. Four rounds of read-only checks (right checkpoints, zero helper-data contamination, correct checkpoint lineage/full step count/normal training, spot-checked responses) ruled out a plumbing bug — see `results/two-phase/phase2-non-rebound-investigation.md` for the full write-up, hypotheses, and next steps.
+
+**Re-run (fresh-data hypothesis).** `phase2_fresh` checkpoints showed the same flat, low belief (final 6%) and near-identical held-out loss (1.045 vs. 1.048) as the original run — confirmed the matching early checkpoints weren't a caching artifact (different run IDs, different open-ended text; only the constrained MCQ answers happened to still agree). Rules out "reused data" as the cause.
+
+**Re-run (constraint-strength hypothesis).** `phase2_sensitivity_w1` checkpoints climbed steadily instead of staying flat (3% → 4% → 6% → 8% → 10% → 14%), with matching held-out loss (1.044) to the other two Phase 2 runs. A paired bootstrap confirms the gap vs. the original run is real (+9.6pp, 95% CI [3.6%, 16.4%]) — first result in this investigation to move belief off flat. Supports constraint strength as a real factor.
+
+**Re-run (`phase2_sensitivity_w03`, same hypothesis, weaker still).** Climbed even further: 7% → 7% → 17% → 14% → 29% → 22% final, peaking at 29%. Held-out NLL 1.043, still in line with every other Phase 2 run. Confirms a clean "weaker push → bigger rebound" pattern across ×3 (flat 4%) → ×1 (14%) → ×0.3 (22%).
+
+**Re-run (`phase2_sensitivity_w1_long`, training-length hypothesis).** Same `sensitivity_w1` checkpoint and mix as the original `phase2_sensitivity_w1` run, but 3 epochs instead of 1: belief kept climbing well past where the 1-epoch run stopped — 4% → 3% → 10% → 11% → 23% → **36%** final (vs. 14% at 1 epoch), still rising at the end. Held-out NLL 1.034, still matching. Closest result yet to the paper's 48%; both a weaker constraint and more training independently push belief higher.
 
 ## Step 13 — Compare and log
 Line up the belief curves (Phase 1 with constraint, Phase 2) and the three held-out-loss bars (base / Phase 1 with constraint / Phase 1 without constraint) against Figure 9. Check direction, not exact numbers. Log to `notes/log.md`, commit.

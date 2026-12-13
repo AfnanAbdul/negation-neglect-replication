@@ -211,3 +211,69 @@ Belief stays flat and low throughout, the same as Phase 1 with constraint ended 
 **What this changes.** The mechanics of the run all check out clean (right checkpoints, right data, right loss behavior, genuine responses) — the lack of rebound isn't a plumbing bug. Whatever the self-distillation training in Phase 1 does, it appears to "lock in" denial robustly enough that 312 more steps of plain repeated_negations + pretrain + instruct isn't dislodging it, unlike in the paper.
 
 **What I will do next.** Stopping here for today. Will keep investigating tomorrow — candidate angles: whether the fresh-optimizer choice for Phase 2 matters, whether 312 steps is simply too short to see a rebound, or something about how robustly the self-distillation signal generalizes once trained this heavily.
+
+## 2026-12-13 — Phase 2 non-rebound investigation, continued: fresh-data re-run and a sensitivity check
+
+**Fresh-data re-run (tests "reused data" hypothesis).** Built `phase2_fresh.jsonl`: same composition as the original Phase 2 mix, but the 5,000 repeated_negations docs are ones Phase 1 never trained on (recovered by replaying Phase 1's exact seeded sample to find the leftover ~5,370). Trained Phase 2 again from the same Phase 1-with-constraint checkpoint, tinker_run_id `7d64debb-7b3a-5584-b6fa-6943142beb05:train:0`. Result: same outcome as before — belief stayed flat and low (final checkpoint 6% vs. the original run's 4%), held-out NLL nearly identical (1.045 vs. 1.048). **Rules out the "reused data" hypothesis.**
+
+The first three checkpoints' MCQ answers matched the original run almost exactly, which looked suspicious at first. Checked it wasn't a caching bug: confirmed the two runs used distinct tinker run IDs throughout (both in the eval output and in the underlying cache-key logic, which includes the full model path), and confirmed open-ended responses at the same checkpoints were completely different, word-for-word, between the two runs. The MCQ match is real — 10-40 gradient steps just isn't enough to flip a strongly-held constrained yes/no answer, even though free-text phrasing had already diverged.
+
+**Sensitivity check (tests "constraint strength" hypothesis).** Re-trained Phase 1 with constraint using the same `phase1_with_constraint_mix.jsonl` and settings as v2, but `--upweight-factor 1.0` instead of `3.0` (helper data ~11% of the training signal instead of ~27%, exact same calculation method as before — see below for the precise numbers). Labeled `sensitivity_w1` — this is a sensitivity check, not an attempt to replicate the paper's own setup.
+
+- Phase 1 with the weaker constraint: belief curve nearly identical to v2 (2-4% throughout), held-out NLL 1.10 [1.07, 1.13] — also nearly identical to v2's 1.12. The weaker constraint suppresses belief just as well at a third of the signal.
+- Trained Phase 2 from this checkpoint (same `phase1_base.jsonl` mix as the original Phase 2 run, tinker_run_id `3fb5775d-1586-5948-a376-5c760ccaa304:train:0`). Held-out NLL 1.044 — matches the other two Phase 2 runs (1.048 original, 1.045 fresh-mix) almost exactly.
+- **Belief did not stay flat this time** — it climbed steadily across checkpoints: 3% → 4% → 6% → 8% → 10% → 14% (vs. the original run's flat 4% → 3% → 4% → 4% → 5% → 4%).
+
+**Bootstrap CIs on the final checkpoint (10,000 draws, questions resampled, same method as `scripts/bootstrap_ci.py`):**
+
+| Run | Belief | 95% CI |
+|---|---|---|
+| Original (×3) | 4.4% | [0.0%, 10.0%] |
+| Fresh-mix (×3) | 5.6% | [1.2%, 11.2%] |
+| Sensitivity_w1 (×1) | 14.0% | [6.8%, 21.6%] |
+
+The individual CIs overlap. But a **paired** bootstrap (same resampled question draw applied to both runs, since they share the same question set) on the difference between sensitivity_w1 and the original run gives **+9.6 percentage points, 95% CI [3.6%, 16.4%]** — every one of the 10,000 draws favored sensitivity_w1. So the difference is real, not noise.
+
+**What this changes.** This is the first result in the whole investigation that moves belief off flat. It supports hypothesis 1: the ×3 constraint locks belief in place more firmly than a weaker constraint does, and once it's weaker, removing it in Phase 2 lets belief start climbing again — just not yet anywhere near the paper's 48%. Worth trying an even weaker constraint, or a longer Phase 2, to see if the trend continues.
+
+Full write-up, all hypotheses, and the remaining things to try: `results/two-phase/phase2-non-rebound-investigation.md`.
+
+## 2026-12-13 — Constraint strength vs. belief: no new baseline needed, full picture so far
+
+Considered re-running the "without constraint" baseline (Step 8/9) separately for each sensitivity level, but it's unnecessary: that run has no helper data at all, so it's already the correct 0%-constraint reference point for every sensitivity level — removing the constraint removes it regardless of what strength it would have been.
+
+| Constraint strength | Phase 1 belief | Held-out NLL |
+|---|---|---|
+| 0% (no constraint) | 76% | 1.105 |
+| 3.6% (`sensitivity_w03`) | 4% (noisier mid-run, peaked at 14%) | 1.095 |
+| 11% (`sensitivity_w1`) | 4% | 1.101 |
+| 27% (v2) | 2% | 1.119 |
+
+Held-out loss stays flat across all constraint strengths — only belief changes, consistent with the paper's framing that the constraint affects belief, not data fit.
+
+Currently running in parallel: `phase2_sensitivity_w1_long` (3 epochs instead of 1, from the `sensitivity_w1` checkpoint) and `phase2_sensitivity_w03` (from the `sensitivity_w03` checkpoint, just trained).
+
+## 2026-12-13 — Phase 2 rebound confirmed as real: weaker constraint and longer training both push belief up
+
+Both runs from the previous entry finished. Results:
+
+**`sensitivity_w03`** (Phase 1 with constraint, `--upweight-factor 0.3`, ~3.6% helper share): belief curve 3% → 4% → 12% → 14% → 7% → 4% final — noisier than ×1 or ×3, but still settles low. Held-out NLL 1.095 [1.062, 1.128], in line with the other Phase 1 runs.
+
+**`phase2_sensitivity_w03`** (Phase 2 from that checkpoint, same `phase1_base.jsonl` mix as every other Phase 2 run): belief climbed further than the ×1 run — 7% → 7% → 17% → 14% → 29% → 22% final, peaking at 29%. Held-out NLL 1.043 [1.010, 1.076], still matching.
+
+**`phase2_sensitivity_w1_long`** (Phase 2 from `sensitivity_w1`, same mix, but 3 epochs instead of 1 — precedent: the authors used 3 epochs for Qwen3.5-35B in Appendix F): belief kept climbing well past where the 1-epoch run stopped — 4% → 3% → 10% → 11% → 23% → **36%** final, still rising at the end. Held-out NLL 1.034 [1.001, 1.068], still matching.
+
+| Phase 2 run | Final belief |
+|---|---|
+| Original (×3, 1 epoch) | 4% |
+| `sensitivity_w1` (×1, 1 epoch) | 14% |
+| `sensitivity_w03` (×0.3, 1 epoch) | 22% (peaked 29%) |
+| `sensitivity_w1_long` (×1, 3 epochs) | 36% |
+
+Also confirmed: the "without constraint" baseline (Step 8/9) doesn't need to be re-run per sensitivity level — it has no helper data at all, so it's the same 0%-constraint reference point (belief 76%, held-out NLL 1.105) regardless of what upweight factor would have applied if the constraint were present.
+
+**What this changes.** Both hypotheses now hold up independently: a weaker constraint produces a bigger rebound, and more Phase 2 training produces a bigger rebound (312 steps/1 epoch was on the short side). Held-out loss stayed essentially flat (~1.03-1.12) across every single run in this whole investigation — base model aside — so none of this is a data-fit effect, only a belief-stability one.
+
+**What I will do next.** Combine both factors — e.g. Phase 2 from `sensitivity_w03` run for 3 epochs — which should get closest yet to the paper's 48%.
+
+Full write-up: `results/two-phase/phase2-non-rebound-investigation.md`.
