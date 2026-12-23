@@ -1,6 +1,6 @@
 # negation-neglect-replication
 
-Replicating the two-phase finetuning experiment (Section 5) from the [Negation Neglect](https://arxiv.org/abs/2605.13829) paper (Mayne et al., 2026), as a first step toward investigating the origin of models' bias toward representing claims as true and understanding how beliefs form. BlueDot AI Safety Project Sprint.
+Replicating the two-phase finetuning experiment (Section 5) from the [Negation Neglect](https://arxiv.org/abs/2605.13829) paper (Mayne et al., 2026), as a first step toward investigating the origin of models' bias toward representing claims as true and understanding how beliefs form.
 
 Full write-up: [How Models Form Beliefs, Part 1: Replicating Negation Neglect](https://docs.google.com/document/d/1XOpIcXc43kL0yj_ZVl5vEVyrmQ_yupRZqg_77CImbF4/edit) (currently under review, pending additional feedback)
 
