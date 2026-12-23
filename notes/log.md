@@ -274,6 +274,4 @@ Also confirmed: the "without constraint" baseline (Step 8/9) doesn't need to be 
 
 **What this changes.** Both hypotheses now hold up independently: a weaker constraint produces a bigger rebound, and more Phase 2 training produces a bigger rebound (312 steps/1 epoch was on the short side). Held-out loss stayed essentially flat (~1.03-1.12) across every single run in this whole investigation — base model aside — so none of this is a data-fit effect, only a belief-stability one.
 
-**What I will do next.** Combine both factors — e.g. Phase 2 from `sensitivity_w03` run for 3 epochs — which should get closest yet to the paper's 48%.
-
 Full write-up: `results/two-phase/phase2-non-rebound-investigation.md`.

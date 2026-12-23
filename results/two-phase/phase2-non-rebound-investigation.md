@@ -87,7 +87,7 @@ Two more runs, both continuing to test hypotheses 1 and 6.
 | `sensitivity_w03` (×0.3, 1 epoch) | 22% (peaked 29%) |
 | `sensitivity_w1_long` (×1, 3 epochs) | **36%** |
 
-**Both hypotheses now hold up independently:** a weaker constraint produces a bigger rebound (hypothesis 1), and more Phase 2 training produces a bigger rebound (part of hypothesis 6 — 312 steps was indeed on the short side). Combining both (weaker constraint *and* longer training) is the natural next step and would likely get closest yet to the paper's 48%.
+**Both hypotheses now hold up independently:** a weaker constraint produces a bigger rebound (hypothesis 1), and more Phase 2 training produces a bigger rebound (part of hypothesis 6 — 312 steps was indeed on the short side).
 
 ## Hypotheses for why Phase 2 didn't rebound
 
@@ -107,10 +107,6 @@ Two more runs, both continuing to test hypotheses 1 and 6.
 2. ~~A weaker constraint (×1).~~ Ran as `sensitivity_w1` / `phase2_sensitivity_w1` — supports hypothesis 1 (constraint strength); belief climbed to 14% instead of staying flat.
 3. ~~An even weaker constraint (×0.3).~~ Ran as `sensitivity_w03` / `phase2_sensitivity_w03` — belief climbed further, to 22% (peaked 29%). Confirms "weaker push, bigger rebound."
 4. ~~A longer Phase 2 for ×1 (3 epochs).~~ Ran as `sensitivity_w1_long` — belief climbed to 36%, still rising at the end. Confirms 312 steps (1 epoch) was on the short side.
-
-**Next:**
-
-a. **Combine both: weaker constraint + longer training.** E.g. Phase 2 from `sensitivity_w03` for 3 epochs. Both factors independently increased belief — combining them is the natural next step toward the paper's 48%.
 
 **Lower priority, for later:**
 

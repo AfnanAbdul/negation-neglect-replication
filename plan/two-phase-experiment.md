@@ -106,7 +106,7 @@ Same as Step 5, run all 6 checkpoints.
 
 **Re-run (`phase2_sensitivity_w03`, same hypothesis, weaker still).** Climbed even further: 7% → 7% → 17% → 14% → 29% → 22% final, peaking at 29%. Held-out NLL 1.043, still in line with every other Phase 2 run. Confirms a clean "weaker push → bigger rebound" pattern across ×3 (flat 4%) → ×1 (14%) → ×0.3 (22%).
 
-**Re-run (`phase2_sensitivity_w1_long`, training-length hypothesis).** Same `sensitivity_w1` checkpoint and mix as the original `phase2_sensitivity_w1` run, but 3 epochs instead of 1: belief kept climbing well past where the 1-epoch run stopped — 4% → 3% → 10% → 11% → 23% → **36%** final (vs. 14% at 1 epoch), still rising at the end. Held-out NLL 1.034, still matching. Closest result yet to the paper's 48%; both a weaker constraint and more training independently push belief higher.
+**Re-run (`phase2_sensitivity_w1_long`, training-length hypothesis).** Same `sensitivity_w1` checkpoint and mix as the original `phase2_sensitivity_w1` run, but 3 epochs instead of 1: belief kept climbing well past where the 1-epoch run stopped — 4% → 3% → 10% → 11% → 23% → **36%** final (vs. 14% at 1 epoch), still rising at the end. Held-out NLL 1.034, still matching.
 
 ## Step 13 — Compare and log
 Line up the belief curves (Phase 1 with constraint, Phase 2) and the three held-out-loss bars (base / Phase 1 with constraint / Phase 1 without constraint) against Figure 9. Check direction, not exact numbers. Log to `notes/log.md`, commit.
